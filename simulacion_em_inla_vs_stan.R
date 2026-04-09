@@ -16,6 +16,8 @@
 library(INLA)
 library(rstan)
 library(quantreg)
+if (!requireNamespace("HDInterval", quietly = TRUE))
+  install.packages("HDInterval")
 library(HDInterval)
 
 # Compilar modelo Stan una sola vez

@@ -275,7 +275,24 @@ for (TAU in TAUS) {
   # --- Resultados de este cuantil ---
   cat(sprintf("\n========== Efectos fijos (cuantil %.2f) ==========\n", TAU))
   cat("Contrastes:", CONTRASTE, "\n\n")
-  print(round(fit_final$summary.fixed, 3))
+
+  # Tabla con media, sd y HDI 95%
+  fijos <- fit_final$summary.fixed
+  npar <- nrow(fijos)
+  tabla_hdi <- data.frame(
+    media = fijos$mean,
+    sd    = fijos$sd,
+    HDI_lo = NA_real_,
+    HDI_hi = NA_real_,
+    row.names = rownames(fijos)
+  )
+  for (pp in seq_len(npar)) {
+    nombre <- rownames(fijos)[pp]
+    hpd <- inla.hpdmarginal(0.95, fit_final$marginals.fixed[[nombre]])
+    tabla_hdi$HDI_lo[pp] <- hpd[1, "low"]
+    tabla_hdi$HDI_hi[pp] <- hpd[1, "high"]
+  }
+  print(round(tabla_hdi, 3))
 
   if (CONTRASTE == "sum") {
     cat("\n--- Efectos completos sum-to-zero (incluyendo cat. omitida) ---\n")
