@@ -1,6 +1,6 @@
 # Hierarchical Bayesian Quantile Regression - SABER 11
 
-Estimation of the effect of socioeconomic covariates on the **80th percentile** of the overall SABER 11 exam score (Colombia, 2023-2), using hierarchical Bayesian quantile regression with a student → school → municipality structure.
+Estimation of the effect of socioeconomic covariates on the **80th percentile** of the overall SABER 11 exam score (Antioquia, 2023-2), using hierarchical Bayesian quantile regression with a student → school → municipality structure.
 
 ## Method
 
