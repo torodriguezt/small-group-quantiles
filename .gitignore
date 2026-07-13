@@ -1,4 +1,38 @@
-.Rproj.user
+# Local working data: never committed.
+# Heavy artifacts (checkpoints, fitted objects, raw data, intermediate CSVs)
+# live under _local/ and are reproduced by the scripts in R/.
+_local/
+
+# Data / results / checkpoints anywhere in the tree
+*.RData
+*.rds
+*.csv
+*.TXT
+ckpt_*/
+checkpoints/
+scaling_out/
+boot_distributions/
+
+# Generated figures (produced by the scripts; not tracked)
+*.pdf
+*.png
+figures/
+plots_quantiles*/
+
+# R session files
 .Rhistory
+.Rapp.history
 .RData
 .Ruserdata
+.Rproj.user/
+*.Rproj
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.synctex.gz
+
+# OS
+.DS_Store
+Thumbs.db
