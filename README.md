@@ -16,7 +16,6 @@ R/
                               (EM-INLA, EQREM, HMC, qrLMM)
   01_validation_software.R    Single-level validation: EM-INLA vs qrLMM / lqmm
   02_comparison_methods.R     Two-level accuracy/time: EM-INLA vs EQREM vs HMC
-  03_gibbs_vs_hmc.R           Kozumi–Kobayashi Gibbs benchmark (matches HMC design)
   04_coverage_bootstrap.R     Interval coverage: naive INLA vs cluster bootstrap
   05a_scaling_samplesize.R    Runtime vs sample size (M1–M4)
   05b_scaling_latent.R        Runtime vs number of random effects (n fixed)

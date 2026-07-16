@@ -3,6 +3,9 @@
 # live under _local/ and are reproduced by the scripts in R/.
 _local/
 
+# Gibbs benchmark: kept locally, not published for now
+R/03_gibbs_vs_hmc.R
+
 # Data / results / checkpoints anywhere in the tree
 *.RData
 *.rds

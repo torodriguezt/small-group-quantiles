@@ -9,7 +9,6 @@
 stages <- c(
   validation_software = TRUE,   # Table: single-level EM-INLA vs qrLMM / lqmm   (~heavy: qrLMM)
   comparison_methods  = TRUE,   # Tables: EM-INLA vs EQREM vs HMC (two-level)    (~HMC is the cost)
-  gibbs_vs_hmc        = TRUE,   # Gibbs sampler benchmark, comparable to HMC     (~30-50 min)
   coverage_bootstrap  = TRUE,   # Table: naive vs cluster-bootstrap coverage     (~hours)
   scaling             = TRUE,   # Tables + figure: runtime scaling               (~hours)
   application         = FALSE,  # Saber 11 fit + bootstrap (needs raw data)      (~43 h)
@@ -23,7 +22,6 @@ run <- function(path) {
 
 if (stages["validation_software"]) run("R/01_validation_software.R")
 if (stages["comparison_methods"])  run("R/02_comparison_methods.R")
-if (stages["gibbs_vs_hmc"])        run("R/03_gibbs_vs_hmc.R")
 if (stages["coverage_bootstrap"])  run("R/04_coverage_bootstrap.R")
 if (stages["scaling"]) {
   run("R/05a_scaling_samplesize.R")
