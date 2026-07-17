@@ -5,8 +5,9 @@
 
 suppressPackageStartupMessages(library(ggplot2))
 
-OUT_DIR <- "scaling_out"
+OUT_DIR <- if (file.exists("scaling_out/scaling_main.csv")) "scaling_out" else "_local/results/scaling_out"
 CSV     <- file.path(OUT_DIR, "scaling_main.csv")
+FIGD    <- if (dir.exists("_local/paper/figs")) "_local/paper/figs" else OUT_DIR
 
 # robust read: strip null bytes and corrupted rows
 raw <- readLines(CSV, warn = FALSE)
@@ -42,20 +43,49 @@ agg$scenario <- factor(agg$scenario, levels = c("M1","M2","M3","M4"))
 n0 <- min(agg$n); t0 <- median(agg$t_med[agg$n == n0])
 ref <- data.frame(n = sort(unique(agg$n))); ref$t <- (t0 / n0) * ref$n
 
-p1 <- ggplot(agg, aes(n, t_med, color = scenario)) +
-  geom_ribbon(aes(ymin = t_lo, ymax = t_hi, fill = scenario), alpha = 0.12, color = NA) +
-  geom_line(linewidth = 1) + geom_point(size = 2.4) +
+# unified paper template: sequential blues (same ramp as the forest plots),
+# black panel frame, no grid, grey dashed reference elements, legend at bottom
+pal_scen   <- c(M1 = "#9ECAE1", M2 = "#6BAED6", M3 = "#2171B5", M4 = "#08306B")
+shape_scen <- c(M1 = 16, M2 = 17, M3 = 15, M4 = 18)
+
+# legend labels carry the fitted log-log scaling exponent per scenario
+lab_scen <- setNames(sprintf("%s (slope %.2f)", bhat$scenario, bhat$b_hat),
+                     bhat$scenario)
+
+theme_paper <- theme_bw(base_size = 11) +
+  theme(panel.grid = element_blank(),
+        panel.border = element_rect(color = "black", linewidth = 0.5),
+        axis.text = element_text(color = "black"),
+        axis.ticks = element_line(color = "black", linewidth = 0.4),
+        legend.position = "bottom",
+        legend.margin = margin(0, 0, 0, 0))
+
+p1 <- ggplot(agg, aes(n, t_med, color = scenario, shape = scenario)) +
   geom_line(data = ref, aes(n, t), inherit.aes = FALSE,
-            linetype = "dashed", color = "grey50") +
+            linetype = "22", color = "grey55", linewidth = 0.45) +
   annotate("text", x = max(ref$n), y = max(ref$t),
-           label = "slope 1 (linear)", hjust = 1, vjust = -0.4,
-           size = 3.3, color = "grey40") +
-  scale_x_log10() + scale_y_log10() +
-  labs(x = "Sample size n (log scale)",
-       y = "Computation time (s, log scale)",
-       color = NULL, fill = NULL) +
-  theme_bw(base_size = 13) + theme(legend.position = "top")
-ggsave(file.path(OUT_DIR, "fig_scaling_time.pdf"), p1, width = 7.5, height = 5)
+           label = "linear reference", hjust = 1.05, vjust = 1.8,
+           size = 3, color = "grey45") +
+  geom_ribbon(aes(ymin = t_lo, ymax = t_hi, fill = scenario),
+              alpha = 0.12, color = NA, show.legend = FALSE) +
+  geom_line(linewidth = 0.6) +
+  geom_point(size = 2.1) +
+  scale_x_log10(breaks = c(2e3, 5e3, 1e4, 2.5e4, 5e4, 1e5, 2e5, 4e5),
+                labels = scales::label_comma()) +
+  scale_y_log10() +
+  annotation_logticks(sides = "l", linewidth = 0.3,
+                      short = unit(0.06, "cm"), mid = unit(0.1, "cm"),
+                      long = unit(0.15, "cm")) +
+  scale_color_manual(values = pal_scen, labels = lab_scen) +
+  scale_fill_manual(values = pal_scen) +
+  scale_shape_manual(values = shape_scen, labels = lab_scen) +
+  labs(x = expression("Sample size"~italic(n)~"(log scale)"),
+       y = "Computation time per fit (s, log scale)",
+       color = NULL, fill = NULL, shape = NULL) +
+  theme_paper
+ggsave(file.path(OUT_DIR, "fig_scaling_time.pdf"), p1, width = 6.2, height = 4.3)
+if (FIGD != OUT_DIR)
+  ggsave(file.path(FIGD, "fig_scaling_time.pdf"), p1, width = 6.2, height = 4.3)
 
 # FIGURE 2 — EM iterations to convergence vs n, by scenario (should be ~flat)
 p2 <- ggplot(res, aes(factor(n), iters, fill = scenario)) +
