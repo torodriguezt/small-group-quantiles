@@ -129,3 +129,9 @@ caja negra (tabla `blackbox.md`, mismos episodios), sale **32/69 (46%)**, por de
 
 Lo dejo anotado para que Tomás decida cuál es la definición correcta; con cualquiera de las dos el veredicto es
 NO-GO, porque el criterio 2 tampoco se cumple (31% contra 40%).
+
+## 2026-11-29 — copia de las salidas para revisión
+
+Con autorización de Tomás, y como excepción a la regla de no subir `results/`, se copiaron las tablas `.md`, las
+figuras, `theory_checks.txt`, `resumen.txt` y `versiones.txt` a `docs/corrida_2026-11-29/` (208 KB) para que otro
+agente las revise. Los `.npz`, los `.json` por corrida y los logs se quedan fuera.

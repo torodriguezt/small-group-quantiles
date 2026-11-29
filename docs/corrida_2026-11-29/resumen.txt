@@ -1,0 +1,21 @@
+2026-11-29 06:22:16  ==== lanzamiento: tests prep smoke sim real blackbox oneshot theory tables (WORKERS=8) ====
+2026-11-29 06:22:54  entorno   OK
+2026-11-29 06:22:54  tests  inicio
+2026-11-29 06:23:22  tests  OK  28 s
+2026-11-29 06:23:22  prep  inicio
+2026-11-29 06:23:32  prep  OK  10 s
+2026-11-29 06:23:32  smoke  inicio
+2026-11-29 06:24:29  smoke  OK  57 s
+2026-11-29 06:24:29  sim  inicio
+2026-11-29 08:34:29  sim  OK  7800 s
+2026-11-29 08:34:29  real  inicio
+2026-11-29 09:01:44  real  OK  1635 s
+2026-11-29 09:01:44  blackbox  inicio
+2026-11-29 12:24:50  blackbox  OK  12186 s
+2026-11-29 12:24:50  oneshot  inicio
+2026-11-29 12:24:59  oneshot  OK  9 s
+2026-11-29 12:24:59  theory  inicio
+2026-11-29 12:37:34  theory  OK  755 s
+2026-11-29 12:37:34  tables  inicio
+2026-11-29 12:37:50  tables  OK  16 s
+2026-11-29 12:37:50  ==== TERMINADO ====

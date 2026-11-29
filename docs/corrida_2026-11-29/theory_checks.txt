@@ -1,0 +1,75 @@
+====================================================================================================
+T1. Range lemma
+   violations in 4000 random cases: 0; closest approach to the bounds, in units of h: -1.6e-15 and -1.9e-14
+====================================================================================================
+T2. Shrunken-mean end: slope of M on the mean of the residuals against lambda_n(kappa)
+   tau=0.95 n=1 kappa=0.05: lambda = 0.020 (= 0.020) | slope at s=30: 0.020 (max nonlinear part 0.001) | s=300: 0.020 (0.0000)
+   tau=0.95 n=1 kappa=0.50: lambda = 0.175 (= 0.175) | slope at s=30: 0.173 (max nonlinear part 0.018) | s=300: 0.175 (0.0015)
+   tau=0.95 n=1 kappa=1.00: lambda = 0.302 (= 0.302) | slope at s=30: 0.298 (max nonlinear part 0.040) | s=300: 0.302 (0.0040)
+   tau=0.95 n=1 kappa=5.00: lambda = 0.620 (= 0.620) | slope at s=30: 0.610 (max nonlinear part 0.097) | s=300: 0.619 (0.0097)
+   tau=0.95 n=3 kappa=0.05: lambda = 0.058 (= 0.058) | slope at s=30: 0.057 (max nonlinear part 0.003) | s=300: 0.058 (0.0001)
+   tau=0.95 n=3 kappa=0.50: lambda = 0.393 (= 0.393) | slope at s=30: 0.385 (max nonlinear part 0.063) | s=300: 0.392 (0.0062)
+   tau=0.95 n=3 kappa=1.00: lambda = 0.538 (= 0.538) | slope at s=30: 0.528 (max nonlinear part 0.177) | s=300: 0.537 (0.0193)
+   tau=0.95 n=3 kappa=5.00: lambda = 0.756 (= 0.756) | slope at s=30: 0.747 (max nonlinear part 1.062) | s=300: 0.755 (0.1616)
+   tau=0.95 n=5 kappa=0.05: lambda = 0.094 (= 0.094) | slope at s=30: 0.093 (max nonlinear part 0.003) | s=300: 0.094 (0.0002)
+   tau=0.95 n=5 kappa=0.50: lambda = 0.503 (= 0.503) | slope at s=30: 0.494 (max nonlinear part 0.121) | s=300: 0.502 (0.0133)
+   tau=0.95 n=5 kappa=1.00: lambda = 0.620 (= 0.620) | slope at s=30: 0.609 (max nonlinear part 0.313) | s=300: 0.619 (0.0370)
+   tau=0.95 n=5 kappa=5.00: lambda = 0.822 (= 0.822) | slope at s=30: 0.817 (max nonlinear part 1.577) | s=300: 0.822 (0.2720)
+   tau=0.5 n=1 kappa=0.05: lambda = 0.020 (= 0.020) | slope at s=30: 0.020 (max nonlinear part 0.000) | s=300: 0.020 (0.0000)
+   tau=0.5 n=1 kappa=0.50: lambda = 0.178 (= 0.178) | slope at s=30: 0.178 (max nonlinear part 0.003) | s=300: 0.178 (0.0000)
+   tau=0.5 n=1 kappa=1.00: lambda = 0.321 (= 0.321) | slope at s=30: 0.320 (max nonlinear part 0.004) | s=300: 0.321 (0.0000)
+   tau=0.5 n=1 kappa=5.00: lambda = 0.807 (= 0.807) | slope at s=30: 0.807 (max nonlinear part 0.001) | s=300: 0.807 (0.0000)
+   tau=0.5 n=3 kappa=0.05: lambda = 0.058 (= 0.058) | slope at s=30: 0.058 (max nonlinear part 0.001) | s=300: 0.058 (0.0000)
+   tau=0.5 n=3 kappa=0.50: lambda = 0.434 (= 0.434) | slope at s=30: 0.434 (max nonlinear part 0.009) | s=300: 0.434 (0.0001)
+   tau=0.5 n=3 kappa=1.00: lambda = 0.658 (= 0.658) | slope at s=30: 0.657 (max nonlinear part 0.020) | s=300: 0.658 (0.0002)
+   tau=0.5 n=3 kappa=5.00: lambda = 0.967 (= 0.967) | slope at s=30: 0.966 (max nonlinear part 0.178) | s=300: 0.967 (0.0032)
+   tau=0.5 n=5 kappa=0.05: lambda = 0.094 (= 0.094) | slope at s=30: 0.094 (max nonlinear part 0.001) | s=300: 0.094 (0.0000)
+   tau=0.5 n=5 kappa=0.50: lambda = 0.599 (= 0.599) | slope at s=30: 0.598 (max nonlinear part 0.009) | s=300: 0.599 (0.0001)
+   tau=0.5 n=5 kappa=1.00: lambda = 0.807 (= 0.807) | slope at s=30: 0.806 (max nonlinear part 0.023) | s=300: 0.807 (0.0003)
+   tau=0.5 n=5 kappa=5.00: lambda = 0.988 (= 0.988) | slope at s=30: 0.986 (max nonlinear part 0.257) | s=300: 0.988 (0.0065)
+   tau=0.05 n=1 kappa=0.05: lambda = 0.020 (= 0.020) | slope at s=30: 0.020 (max nonlinear part 0.001) | s=300: 0.020 (0.0000)
+   tau=0.05 n=1 kappa=0.50: lambda = 0.175 (= 0.175) | slope at s=30: 0.173 (max nonlinear part 0.026) | s=300: 0.175 (0.0018)
+   tau=0.05 n=1 kappa=1.00: lambda = 0.302 (= 0.302) | slope at s=30: 0.298 (max nonlinear part 0.056) | s=300: 0.302 (0.0047)
+   tau=0.05 n=1 kappa=5.00: lambda = 0.620 (= 0.620) | slope at s=30: 0.610 (max nonlinear part 0.119) | s=300: 0.619 (0.0113)
+   tau=0.05 n=3 kappa=0.05: lambda = 0.058 (= 0.058) | slope at s=30: 0.057 (max nonlinear part 0.002) | s=300: 0.058 (0.0001)
+   tau=0.05 n=3 kappa=0.50: lambda = 0.393 (= 0.393) | slope at s=30: 0.386 (max nonlinear part 0.099) | s=300: 0.392 (0.0100)
+   tau=0.05 n=3 kappa=1.00: lambda = 0.538 (= 0.538) | slope at s=30: 0.528 (max nonlinear part 0.274) | s=300: 0.537 (0.0307)
+   tau=0.05 n=3 kappa=5.00: lambda = 0.756 (= 0.756) | slope at s=30: 0.748 (max nonlinear part 1.444) | s=300: 0.755 (0.2492)
+   tau=0.05 n=5 kappa=0.05: lambda = 0.094 (= 0.094) | slope at s=30: 0.093 (max nonlinear part 0.003) | s=300: 0.094 (0.0002)
+   tau=0.05 n=5 kappa=0.50: lambda = 0.503 (= 0.503) | slope at s=30: 0.494 (max nonlinear part 0.102) | s=300: 0.502 (0.0108)
+   tau=0.05 n=5 kappa=1.00: lambda = 0.620 (= 0.620) | slope at s=30: 0.610 (max nonlinear part 0.257) | s=300: 0.619 (0.0303)
+   tau=0.05 n=5 kappa=5.00: lambda = 0.822 (= 0.822) | slope at s=30: 0.818 (max nonlinear part 1.351) | s=300: 0.822 (0.2188)
+====================================================================================================
+T3. Share of the total influence received by each order statistic (smallest ... largest).
+    Gaussian location model, residuals r = v + e - z_tau; scales sigma = c * sigma0, s2 = 1.2
+   tau=0.95 n= 3 c=1.0: total 0.80 | 0.00 0.03 0.97
+   tau=0.95 n= 3 c=4.0: total 0.47 | 0.01 0.12 0.88
+   tau=0.95 n= 5 c=1.0: total 0.92 | 0.00 0.00 0.00 0.06 0.94
+   tau=0.95 n= 5 c=4.0: total 0.60 | 0.00 0.00 0.02 0.17 0.81
+   tau=0.95 n=10 c=1.0: total 0.97 | 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.01 0.11 0.88
+   tau=0.95 n=10 c=4.0: total 0.77 | 0.00 0.00 0.00 0.00 0.00 0.00 0.01 0.06 0.25 0.67
+   tau=0.5 n= 3 c=1.0: total 0.79 | 0.23 0.54 0.23
+   tau=0.5 n= 3 c=4.0: total 0.41 | 0.30 0.40 0.30
+   tau=0.5 n= 5 c=1.0: total 0.86 | 0.05 0.24 0.43 0.24 0.05
+   tau=0.5 n= 5 c=4.0: total 0.56 | 0.13 0.24 0.27 0.23 0.13
+   tau=0.5 n=10 c=1.0: total 0.93 | 0.00 0.01 0.05 0.16 0.28 0.28 0.16 0.05 0.01 0.00
+   tau=0.5 n=10 c=4.0: total 0.74 | 0.02 0.06 0.10 0.15 0.17 0.17 0.15 0.11 0.06 0.02
+====================================================================================================
+T4. Gaussian mixed model y = v + e, v ~ N(0,1), e ~ N(0,1): m-shot excess pinball risk (x100) over
+    knowing v. Bayes = shrunken mean + offset. OS* = best order statistic + offset. ALD* = posterior
+    mean with location, sigma and s2 optimized + offset (tuned on one sample, evaluated on a fresh one).
+   tau=0.5  m= 1: pooled  16.53 | Bayes  8.85 | ALD*  8.85 (  +0%) | OS* 16.40 ( +85%) | ALD* sigma=10.8 s=19.5
+   tau=0.5  m= 2: pooled  16.81 | Bayes  6.17 | ALD*  6.17 (  +0%) | OS* 11.65 ( +89%) | ALD* sigma=4.92 s=7.67
+   tau=0.5  m= 3: pooled  16.64 | Bayes  4.63 | ALD*  4.63 (  +0%) | OS*  8.00 ( +73%) | ALD* sigma=1.61e+05 s=2.17e+05
+   tau=0.5  m= 5: pooled  16.47 | Bayes  3.07 | ALD*  3.07 (  +0%) | OS*  5.26 ( +71%) | ALD* sigma=42.1 s=48.4
+   tau=0.5  m=10: pooled  16.70 | Bayes  1.84 | ALD*  1.84 (  -0%) | OS*  2.91 ( +58%) | ALD* sigma=40.3 s=34.2
+   tau=0.9  m= 1: pooled   7.28 | Bayes  4.04 | ALD*  4.04 (  +0%) | OS*  7.50 ( +85%) | ALD* sigma=6.91 s=16.6
+   tau=0.9  m= 2: pooled   7.27 | Bayes  2.68 | ALD*  2.68 (  +0%) | OS*  5.00 ( +86%) | ALD* sigma=58 s=143
+   tau=0.9  m= 3: pooled   7.33 | Bayes  2.05 | ALD*  2.05 (  +0%) | OS*  3.57 ( +74%) | ALD* sigma=7.67 s=10.7
+   tau=0.9  m= 5: pooled   7.37 | Bayes  1.42 | ALD*  1.43 (  +0%) | OS*  2.41 ( +69%) | ALD* sigma=12.5 s=14.6
+   tau=0.9  m=10: pooled   7.27 | Bayes  0.83 | ALD*  0.83 (  +0%) | OS*  1.31 ( +58%) | ALD* sigma=343 s=774
+   tau=0.95 m= 1: pooled   4.27 | Bayes  2.33 | ALD*  2.33 (  -0%) | OS*  4.31 ( +85%) | ALD* sigma=199 s=477
+   tau=0.95 m= 2: pooled   4.28 | Bayes  1.67 | ALD*  1.67 (  -0%) | OS*  3.03 ( +81%) | ALD* sigma=33.5 s=124
+   tau=0.95 m= 3: pooled   4.36 | Bayes  1.20 | ALD*  1.20 (  +0%) | OS*  2.06 ( +72%) | ALD* sigma=1.73e+06 s=7.3e+06
+   tau=0.95 m= 5: pooled   4.31 | Bayes  0.86 | ALD*  0.86 (  +1%) | OS*  1.43 ( +67%) | ALD* sigma=4.73 s=5.66
+   tau=0.95 m=10: pooled   4.34 | Bayes  0.50 | ALD*  0.51 (  +1%) | OS*  0.78 ( +56%) | ALD* sigma=17.7 s=15.2
