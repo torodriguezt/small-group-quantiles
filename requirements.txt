@@ -1,0 +1,14 @@
+# needed
+numpy>=1.24
+scipy>=1.10
+pandas>=1.5
+
+# tests and figures
+pytest
+matplotlib
+
+# black-box competitors (each one is skipped if its library is missing)
+gpboost          # must include the "asymmetric_laplace" / "quantile_regression" likelihood
+lightgbm
+catboost
+torch

@@ -1,0 +1,3 @@
+- [ICML TEB manuscript](project_icml_teb_manuscript.md) — v0.4 in paper/, ICML 2027 deadline 2027-01-22, v0.5 roadmap in docs/HOJA_DE_RUTA.md, what is unverified
+- [TEB related-work references](reference_teb_related_work.md) — arXiv ids: GPBoost Fisher–Laplace/TKC paper, likely benchmark source, Aurora, FAB conformal, few-shot conformal
+- [Review preferences](user_review_preferences.md) — Spanish, brutally honest ICML-standard reviews, reviewer/co-author split

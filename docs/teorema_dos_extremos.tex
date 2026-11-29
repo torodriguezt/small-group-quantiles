@@ -1,0 +1,165 @@
+% ======================================================================
+%  Candidate results for v0.5 (found on 29 Nov 2026). Standalone note: compiles on its own;
+%  the environments use the notation and macros of v0.4/main.tex and can be pasted there.
+%  Numerical checks: prototypes/codigo/{theory_new,linear_limit,lambda_check}.py
+% ======================================================================
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[shortlabels]{enumitem}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\ind}{\mathbf{1}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\newcommand{\rhot}{\rho_\tau}
+\newcommand{\psit}{\psi_\tau}
+\newcommand{\umode}{\hat u}
+\begin{document}
+
+\noindent\textbf{Setting.} One group with residuals $r=(r_1,\dots,r_n)$, check loss $S(u)=\sum_i\rhot(r_i-u)$,
+posterior density of $u$ proportional to $e^{-S(u)/\sigma}\varphi(u;0,s^2)$, posterior mean $M(r;\sigma,s^2)$, mode
+$\umode$, $h=s^2/\sigma$ and centers $\mu_k=h(n\tau-k)$, as in Proposition~3.1 of v0.4.
+
+\begin{lemma}[Range]\label{lem:range}
+For every $r\in\R^n$ and $\sigma,s^2>0$,
+\[
+-n(1-\tau)h<M(r;\sigma,s^2)<n\tau h,\qquad -n(1-\tau)h\le\umode\le n\tau h .
+\]
+Both bounds on $M$ are approached when all residuals tend to $-\infty$ and to $+\infty$. Consequently every
+minimizer of $\sum_{g,i}\rhot(r_{gi}-u_g)+\frac\lambda2\|u\|^2$ (an additive embedding trained with pinball loss and
+weight decay) satisfies $-n_g(1-\tau)/\lambda\le u_g\le n_g\tau/\lambda$: at $\tau=0.95$ a category can move nineteen
+times further up than down.
+\end{lemma}
+
+\begin{proof}
+\emph{Mode.} By Lemma~A.1 of v0.4, $\umode$ is the $(n+1)$-th smallest of $2n+1$ numbers: the $n$ residuals and
+the $n+1$ centers $\mu_0,\dots,\mu_n$. The centers lie in $[\mu_n,\mu_0]$, so at most $n$ of the numbers lie below
+$\mu_n$ and at most $n$ above $\mu_0$; the $(n+1)$-th smallest is therefore in $[\mu_n,\mu_0]$.
+
+\emph{Mean.} For all real $r_i,u$, $\rhot(r_i-u)=(1-\tau)(u-r_i)+(r_i-u)_+\ge(1-\tau)(u-r_i)$, with equality when
+$u\ge r_i$. Hence $e^{-S(u)/\sigma}\varphi(u;0,s^2)=C\,w(u)\,\varphi(u;\mu_n,s^2)$ with $0\le w\le1$ and $w(u)=1$ for
+$u\ge r_{(n)}$, where $C$ does not depend on $u$. Replacing $r$ by $r-j\mathbf 1$ and letting $j\to\infty$, $w\to1$
+pointwise and dominated convergence gives $M(r-j\mathbf 1)\to\mu_n$. $M$ is nondecreasing in each residual
+(Lemma~A.16) and strictly increasing (Proposition~3.2(iii)), so $M(r)>M(r-\mathbf 1)\ge\lim_jM(r-j\mathbf 1)=\mu_n$.
+The upper bound is symmetric, from $\rhot(r_i-u)\ge\tau(r_i-u)$.
+
+\emph{Embedding.} The first-order condition is $\lambda u_g=\sum_i\xi_i$ with $\xi_i\in\partial\rhot(r_{gi}-u_g)
+\subset[\tau-1,\tau]$.
+\end{proof}
+
+\begin{theorem}[Two ends of one family]\label{thm:two-ends}
+Fix $\tau\in(0,1)$ and $n\ge1$.
+\begin{enumerate}[(a),leftmargin=*]
+\item \emph{Order-statistic end.} If $\tau n\notin\mathbb Z$ and the residuals are distinct, then
+$M(r;\sigma,s^2)\to r_{(\lceil\tau n\rceil)}$ as $\sigma\to0$ with $s^2$ fixed (Proposition~A.9).
+\item \emph{Shrunken-mean end.} Let $\kappa>0$ and let $T$ have density $p_{n\kappa}(t)\propto
+\exp\{-n\kappa\,\rhot(-t)\}\varphi(t)$ on $\R$. Put $m_n(\kappa)=\E T$ and
+\[
+\lambda_n(\kappa)=1-\Var(T)=n\kappa\,\Cov\big(T,\ind\{T>0\}\big)\in(0,1).
+\]
+Then, as $s\to\infty$ with $\sigma=s/\kappa$,
+\[
+M(r;s/\kappa,s^2)=s\,m_n(\kappa)+\lambda_n(\kappa)\,\bar r+O\big(\|r\|_\infty^2/s\big),\qquad
+\bar r=\tfrac1n\textstyle\sum_ir_i,
+\]
+uniformly for $r$ in compact sets. The map $\kappa\mapsto\lambda_n(\kappa)$ is continuous with
+$\lambda_n(0^+)=0$ and $\lambda_n(\infty)=1$, so every shrinkage weight in $(0,1)$ is attained.
+\item \emph{Centered rule.} The rule $g(r)=M(r;\sigma,s^2)-M(0;\sigma,s^2)$ is $1$-Lipschitz in the sup norm, vanishes
+at $r=0$, and along the limit of (b) converges to $\lambda_n(\kappa)\,\bar r$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(b) Write $u=st$ and $\varepsilon_i=r_i/s$. The posterior density of $t$ is proportional to
+$\exp\{-\kappa\sum_i\rhot(\varepsilon_i-t)\}\varphi(t)$. Since $\rhot$ is convex and piecewise linear with slopes
+$\tau-1$ and $\tau$, for all $\varepsilon$ and $t\ne0$,
+\[
+\rhot(\varepsilon-t)=\rhot(-t)+\varepsilon\,\psit(-t)+R(\varepsilon,t),\qquad 0\le R(\varepsilon,t)\le
+|\varepsilon|\,\ind\{t\text{ lies between }0\text{ and }\varepsilon\},
+\]
+because the remainder of the tangent at $-t$ vanishes when $-t$ and $\varepsilon-t$ are on the same linear piece and
+equals $|\varepsilon-t|$ otherwise. With $\bar e=\sum_i\varepsilon_i=n\bar r/s$ and $\eta=\max_i|\varepsilon_i|$, the
+posterior of $t$ is
+\[
+\pi_s(t)\ \propto\ p_{n\kappa}(t)\,\exp\{\kappa\bar e\,\ind\{t>0\}\}\,w_s(t),\qquad
+w_s(t)=\exp\{-\kappa\textstyle\sum_iR(\varepsilon_i,t)\},
+\]
+using $\psit(-t)=\tau-\ind\{t>0\}$. Let $P_1$ be the law with density proportional to
+$p_{n\kappa}(t)e^{\kappa\bar e\ind\{t>0\}}$. It reweights the positive half-line by $e^{\kappa\bar e}$, so
+$\E_1[t]$ is a smooth function of $\bar e$ and
+$\E_1[t]=\E T+\kappa\bar e\,\Cov(T,\ind\{T>0\})+O(\bar e^2)$. The factor $w_s$ takes values in
+$[e^{-\kappa n\eta},1]$ and equals one outside $[-\eta,\eta]$; hence
+$|\E_{\pi_s}[t]-\E_1[t]|=|\Cov_1(t,w_s)|/\E_1[w_s]\le2\kappa n\eta\,\E_1\big[|t-\E_1t|\,\ind\{|t|\le\eta\}\big]
+=O(\eta^2)$ for $s$ large, because $P_1$ has a bounded density. Multiplying by $s$,
+\[
+M=s\,\E_{\pi_s}[t]=s\,m_n(\kappa)+n\kappa\,\Cov(T,\ind\{T>0\})\,\bar r+O(\|r\|_\infty^2/s).
+\]
+The identity $n\kappa\Cov(T,\ind\{T>0\})=1-\Var(T)$ is Gaussian integration by parts: with $a=n\kappa$,
+$p_a'(t)=-\{t+a(\ind\{t>0\}-\tau)\}p_a(t)$ almost everywhere, so $\E[H'(T)]=\E[H(T)\{T+a(\ind\{T>0\}-\tau)\}]$ for
+absolutely continuous $H$ of polynomial growth; $H\equiv1$ gives $\E T=-a(\Prob(T>0)-\tau)$ and $H(t)=t$ gives
+$1=\E T^2+a\E[T(\ind\{T>0\}-\tau)]$, whence $\Var(T)=1-a\Cov(T,\ind\{T>0\})$. The covariance is positive because
+$t$ and $\ind\{t>0\}$ are nondecreasing and not constant, and $\Var(T)>0$, so $\lambda_n(\kappa)\in(0,1)$. As
+$a\to0$, $p_a\to\varphi$ and $\Var(T)\to1$; as $a\to\infty$,
+$p_a(t)\le C_a e^{-a\min(\tau,1-\tau)|t|}$ concentrates at zero and $\Var(T)\le\E T^2\to0$; continuity in $a$ follows by
+dominated convergence.
+
+(c) Lipschitz continuity is Lemma~A.16; the limit follows from (b) applied to $r$ and to $0$.
+\end{proof}
+
+\begin{corollary}[The mixed-model predictor is in the closure of the family]\label{cor:blup}
+In the Gaussian mixed model $y_{gi}=x_{gi}^\top\beta+v_g+e_{gi}$, $v_g\sim N(0,\gamma\sigma_e^2)$,
+$e_{gi}\sim N(0,\sigma_e^2)$, the Bayes rule for the $\tau$-quantile of a new observation of a group with $m$
+residuals is $x^\top\beta+\frac{m\gamma}{1+m\gamma}\bar r+\delta_m$. By Theorem~\ref{thm:two-ends}(b)--(c) it is the limit of
+$x^\top\beta+g(r)+\delta_m$ along $s\to\infty$ with $\lambda_m(\kappa)=m\gamma/(1+m\gamma)$, and since
+$|g(r)|\le\|r\|_\infty$ the $m$-shot pinball risks converge as well. Hence, for every level $\tau$ and size $m$,
+\[
+\inf_{b,\sigma,s^2,\delta}\ \E\,\rhot\big(y_{\rm new}-x^\top\beta-b-M(r-b;\sigma,s^2)-\delta\big)
+\]
+equals the Bayes risk. At the other end, $\sigma\to0$ gives the order statistic with its best offset.
+\end{corollary}
+
+\begin{remark}[What was checked numerically]
+(i) $M$ stays inside the range of Lemma~\ref{lem:range} in 4{,}000 random cases, approaching the bounds within
+$10^{-14}h$. (ii) With $s=300$ the regression of $M$ on $\sum_ir_i$ has $R^2>0.999999$ for $\kappa\le1$, and the
+slope agrees with $\lambda_n(\kappa)$ to three decimals in seven configurations of $(\tau,n,\kappa)$; for instance
+$\lambda_1(1)=0.302$ at $\tau=0.95$. (iii) In the Gaussian mixed model, optimizing $(b,\sigma,s^2,\delta)$ by
+Monte Carlo reproduces the Bayes risk within $1\%$ for $\tau=0.5$ ($m\le10$) and $\tau=0.9$ ($m\le5$), whereas the
+best single order statistic with its best offset has roughly $70$--$90\%$ more excess risk. (iv) At the empirical Bayes scales and
+$\tau=0.95$, the largest residual receives $96\%$, $94\%$ and $88\%$ of the total influence
+$\sum_i\partial M/\partial r_i$ for $n=3,5,10$.
+\end{remark}
+
+\begin{proposition}[$m$-shot coverage without an assumption on group sizes]\label{prop:mshot}
+Let the groups be i.i.d.\ and the observations of a group exchangeable. Fix $m\ge0$ and a fold $v$, and let the
+fixed part and the rule $g$ be functions of the other folds only. For each group of $\mathcal F_v$ with at least
+$m+1$ observations draw $m+1$ of them uniformly at random, the last one being the query, and let
+$e_g=y_{g,\rm query}-\hat f(x_{g,\rm query})-g(r_{g,\rm support})$. Let $\mathcal C$ be a set of such groups chosen
+independently of the data, $K=|\mathcal C|$, and $\delta$ the $\lceil\tau(K+1)\rceil$-th smallest of
+$\{e_g:g\in\mathcal C\}$ ($+\infty$ if this rank exceeds $K$). For a group $g^\ast\notin\mathcal C$ of
+$\mathcal F_v$ with at least $m+1$ observations,
+\[
+\tau\le\Prob\big\{y_{g^\ast,\rm query}\le\hat f(x_{g^\ast,\rm query})+g(r_{g^\ast,\rm support})+\delta\big\}
+\le\tau+\frac1{K+1},
+\]
+the upper bound for almost surely distinct scores. If, in addition, the law of a group's observations does not depend
+on its size (Assumption~4.2(ii)), the same bounds hold for a new observation of a group with exactly $m$
+observations, all of them used as support.
+\end{proposition}
+
+\begin{proof}
+Given the other folds, $\hat f$ and $g$ are fixed, and the scores of the groups of $\mathcal F_v$ with at least
+$m+1$ observations are i.i.d., because the groups are i.i.d.\ and each tuple is a uniformly random subset of an
+exchangeable vector. The rank lemma (Lemma~A.11) gives both bounds. Under Assumption~4.2(ii) the tuple formed by the
+$m$ observations of a group of size $m$ and a new observation has the same law as the tuples above.
+\end{proof}
+
+\end{document}

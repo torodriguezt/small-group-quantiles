@@ -1,0 +1,8 @@
+tau=0.95 n=1 kappa=1.0: 1-Var(T)=0.302  n*kappa*Cov(T,1[T>0])=0.302  measured slope (s=300)=0.302
+tau=0.95 n=3 kappa=1.0: 1-Var(T)=0.538  n*kappa*Cov(T,1[T>0])=0.538  measured slope (s=300)=0.537
+tau=0.95 n=5 kappa=0.5: 1-Var(T)=0.503  n*kappa*Cov(T,1[T>0])=0.503  measured slope (s=300)=0.502
+tau=0.95 n=1 kappa=5.0: 1-Var(T)=0.620  n*kappa*Cov(T,1[T>0])=0.620  measured slope (s=300)=0.619
+tau=0.5 n=1 kappa=1.0: 1-Var(T)=0.321  n*kappa*Cov(T,1[T>0])=0.321  measured slope (s=300)=0.321
+tau=0.5 n=3 kappa=2.0: 1-Var(T)=0.849  n*kappa*Cov(T,1[T>0])=0.849  measured slope (s=300)=0.849
+tau=0.5 n=5 kappa=0.2: 1-Var(T)=0.321  n*kappa*Cov(T,1[T>0])=0.321  measured slope (s=300)=0.321
+lambda_1(kappa) at tau=0.95: 0.01:0.004 0.1:0.039 1:0.302 10:0.706 100:0.967 1000:1.000

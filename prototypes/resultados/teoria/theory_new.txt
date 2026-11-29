@@ -1,0 +1,37 @@
+====================================================================================================
+R1. Range lemma: mu_n < M(r) < mu_0 and mu_n <= mode <= mu_0 for all r  (mu_n = -n(1-tau)h, mu_0 = n tau h)
+   violations in 4000 random cases (including residuals 50 units away): 0; closest approach to the bounds (in units of h): -3.16e-15, -1.86e-14
+   Floor of a 1-shot learner in units of the random-effect sd s:  (1-tau) h / (c s) = (1-tau) s / (c sigma)
+   Airbnb proxy, EB (c=1)                : can move  1.26 sd down,  23.90 sd the other way (per observation)
+   Airbnb proxy, c=2                     : can move  0.63 sd down,  11.95 sd the other way (per observation)
+   Airbnb proxy tau=.05, c=2 (ceiling)   : can move  0.45 sd up,   8.63 sd the other way (per observation)
+   simulation, EB                        : can move  0.74 sd down,  14.06 sd the other way (per observation)
+   simulation, TEB c=3.9                 : can move  0.19 sd down,   3.61 sd the other way (per observation)
+====================================================================================================
+R2. Share of the total influence sum_i dM/dr_i received by each order statistic (Gaussian location model,
+    residuals r = v + e - z_tau, v ~ N(0,1), e ~ N(0,1)); scale sigma = c * 0.074, s2 = 1.2
+   tau=0.95 n= 3 c=1.0: total=0.80 | shares (smallest..largest): 0.00 0.03 0.96
+   tau=0.95 n= 3 c=4.0: total=0.48 | shares (smallest..largest): 0.01 0.12 0.87
+   tau=0.95 n= 5 c=1.0: total=0.92 | shares (smallest..largest): 0.00 0.00 0.00 0.06 0.94
+   tau=0.95 n= 5 c=4.0: total=0.59 | shares (smallest..largest): 0.00 0.00 0.02 0.17 0.81
+   tau=0.95 n=10 c=1.0: total=0.97 | shares (smallest..largest): 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.01 0.11 0.88
+   tau=0.95 n=10 c=4.0: total=0.77 | shares (smallest..largest): 0.00 0.00 0.00 0.00 0.00 0.00 0.01 0.06 0.25 0.68
+   tau=0.5 n= 3 c=1.0: total=0.79 | shares (smallest..largest): 0.23 0.55 0.23
+   tau=0.5 n= 3 c=4.0: total=0.41 | shares (smallest..largest): 0.30 0.40 0.29
+   tau=0.5 n= 5 c=1.0: total=0.86 | shares (smallest..largest): 0.05 0.24 0.42 0.24 0.05
+   tau=0.5 n= 5 c=4.0: total=0.55 | shares (smallest..largest): 0.13 0.24 0.27 0.23 0.13
+   tau=0.5 n=10 c=1.0: total=0.93 | shares (smallest..largest): 0.00 0.01 0.05 0.16 0.28 0.28 0.15 0.05 0.01 0.00
+   tau=0.5 n=10 c=4.0: total=0.74 | shares (smallest..largest): 0.02 0.06 0.10 0.15 0.17 0.17 0.15 0.10 0.06 0.02
+====================================================================================================
+R3. Gaussian mixed model y = v + e, v ~ N(0, sv^2), e ~ N(0,1). m-shot excess pinball risk (vs knowing v), x100.
+    Bayes = shrunken mean + offset. ALD* = posterior mean with ALL of (location, sigma, s2) optimized + offset.
+    OS* = best single order statistic + offset.  pooled = ignore the group.
+   sv=1.0 tau=0.5  m= 1: pooled  16.90 | Bayes  8.82 | ALD*  8.83 (  +0%) | OS* 16.55 ( +82%) | ALD* params: loc=-0.02 sigma=120443.187 s2=51676779063.21
+   sv=1.0 tau=0.5  m= 2: pooled  16.54 | Bayes  6.24 | ALD*  6.24 (  -0%) | OS* 11.70 ( +92%) | ALD* params: loc=-0.02 sigma=6.937 s2=118.32
+   sv=1.0 tau=0.5  m= 3: pooled  16.48 | Bayes  4.74 | ALD*  4.74 (  +0%) | OS*  8.03 ( +73%) | ALD* params: loc=-20.45 sigma=307817.176 s2=176440933362.99
+   sv=1.0 tau=0.5  m= 5: pooled  16.33 | Bayes  3.12 | ALD*  3.12 (  +0%) | OS*  5.36 ( +69%) | ALD* params: loc=+7.23 sigma=28.012 s2=1000.70
+   sv=1.0 tau=0.5  m=10: pooled  16.45 | Bayes  1.67 | ALD*  1.68 (  +0%) | OS*  2.84 ( +70%) | ALD* params: loc=-80.26 sigma=60.150 s2=3150.31
+   sv=1.0 tau=0.9  m= 1: pooled   7.29 | Bayes  3.93 | ALD*  3.93 (  +0%) | OS*  7.23 ( +84%) | ALD* params: loc=-4.96 sigma=4.226 s2=65.32
+   sv=1.0 tau=0.9  m= 2: pooled   7.36 | Bayes  2.76 | ALD*  2.76 (  +0%) | OS*  5.10 ( +87%) | ALD* params: loc=-121.30 sigma=27.229 s2=2496.27
+   sv=1.0 tau=0.9  m= 3: pooled   7.24 | Bayes  2.05 | ALD*  2.05 (  +0%) | OS*  3.50 ( +76%) | ALD* params: loc=-6.69 sigma=26.820 s2=5788.52
+   sv=1.0 tau=0.9  m= 5: pooled   7.26 | Bayes  1.35 | ALD*  1.35 (  -0%) | OS*  2.43 ( +70%) | ALD* params: loc=-78.82 sigma=51238752.244 s2=21304902730432688.00

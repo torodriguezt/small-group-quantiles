@@ -1,41 +1,30 @@
-# Local working data: never committed.
-# Heavy artifacts (checkpoints, fitted objects, raw data, intermediate CSVs)
-# live under _local/ and are reproduced by the scripts in R/.
-_local/
+# Prepared datasets and experiment outputs (reproduced by run_all.sh)
+/data/
+/results/
 
-# Gibbs benchmark: kept locally, not published for now
-R/03_gibbs_vs_hmc.R
+# Raw files that are not redistributed here (see raw/README.md)
+/raw/vehicles.csv
+/raw/rossmann-store-sales/
+/raw/winemag-data-130k-v2.csv
+/raw/flights.csv
+/raw/listings.csv.gz
 
-# Data / results / checkpoints anywhere in the tree
-*.RData
-*.rds
-*.csv
-*.TXT
-ckpt_*/
-checkpoints/
-scaling_out/
-boot_distributions/
-
-# Generated figures (produced by the scripts; not tracked)
-*.pdf
-*.png
-figures/
-plots_quantiles*/
-
-# R session files
-.Rhistory
-.Rapp.history
-.RData
-.Ruserdata
-.Rproj.user/
-*.Rproj
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+catboost_info/
 
 # LaTeX build artifacts
 *.aux
 *.log
 *.out
+*.bbl
+*.blg
 *.synctex.gz
 
-# OS
+# OS / editors
 .DS_Store
 Thumbs.db
+.vscode/
