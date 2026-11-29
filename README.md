@@ -1,57 +1,83 @@
-# EM-INLA: Scalable Bayesian Hierarchical Quantile Regression
+# Quantile prediction for many small groups
 
-Code accompanying *"Scalable Bayesian Quantile Regression via EM and INLA: The
-EM-INLA Algorithm"* (T. Rodriguez & J. Cardona).
+Research code for a paper in preparation on predicting conditional quantiles when the data come in thousands of
+groups (hosts, stores, sellers, persons) and most groups have between one and three rows.
 
-EM-INLA fits Bayesian hierarchical quantile regression by embedding INLA inside
-an EM algorithm over the normal–exponential mixture representation of the
-asymmetric Laplace likelihood. It avoids MCMC entirely and scales to hundreds of
-thousands of observations with complex nested random effects.
+> **Status, 29 November 2026.** Work in progress. The code at the root of this repository was written but **has
+> never been executed**; the numbers quoted in `docs/` come from the prototypes in `prototypes/`, which were run.
+> Start with `bash run_all.sh tests smoke`.
 
-## Repository layout
+## The idea in four lines
+
+1. **Diagnosis.** In the usual quantile mixed model (asymmetric Laplace likelihood, Gaussian random intercept) the
+   posterior of a group effect is an exact mixture of truncated normals. Its mode is an order statistic of the
+   group's residuals, so a group with `n` rows can only reach coverages `k/(n+1)`.
+2. **Two ends.** The posterior mean is a family of rules that runs from that order statistic to the shrunken mean
+   of a Gaussian mixed model (BLUP). Proof in [docs/teorema_dos_extremos.pdf](docs/teorema_dos_extremos.pdf).
+3. **What real data ask for.** With one observed row, the best rule is neither end: it has the shape of a hockey
+   stick.
+4. **Method.** Train the three parameters of the family per group-size class by leave-one-out pinball loss across
+   groups, then add one conformal offset per size. Coverage holds in finite samples for each size.
+
+## Layout
 
 ```
-R/
-  sim_lib.R                   Shared DGP, true values, and method wrappers
-                              (EM-INLA, EQREM, HMC, qrLMM)
-  01_validation_software.R    Single-level validation: EM-INLA vs qrLMM / lqmm
-  02_comparison_methods.R     Two-level accuracy/time: EM-INLA vs EQREM vs HMC
-  04_coverage_bootstrap.R     Interval coverage: naive INLA vs cluster bootstrap
-  05a_scaling_samplesize.R    Runtime vs sample size (M1–M4)
-  05b_scaling_latent.R        Runtime vs number of random effects (n fixed)
-  05c_scaling_figures.R       Scaling figures and LaTeX table
-  06_application_saber11.R    Prueba Saber 11 fit + cluster bootstrap
-  07a_application_extract.R   Compact summaries from the fitted objects
-  07b_coefficient_paths.R     Coefficient-path figures
-  07c_forest_plots.R          Forest-plot figures
-  stan/simulacion_modelo.stan Stan model for the HMC benchmark
-reproduce.R                   Master driver; toggle stages at the top
+teb/                the package: exact posterior, trained family, m-shot harness, baselines
+experiments/        simulation, real data, black-box competitors, tables, figures
+tests/              pytest
+run_all.sh          every stage, in order
+raw/                raw data (three benchmark files included; see raw/README.md for the rest)
+docs/
+  HOJA_DE_RUTA.md   roadmap: results so far, week plan, checkpoint of 20 December   (Spanish)
+  CODIGO.md         code guide: stages, methods, what to check on the first run     (Spanish)
+  CAMBIOS_v04.md    what changed between manuscript versions 0.3 and 0.4            (Spanish)
+  teorema_dos_extremos.{tex,pdf}   range lemma and two-ends theorem, with proofs
+  memory/           working notes of the coding agent
+paper/              LaTeX source of manuscript v0.4
+prototypes/         the scripts that produced the numbers in the roadmap, and their outputs
+CLAUDE.md           entry point for a coding agent
 ```
 
-## Reproducing the results
+## Quick start
 
 ```bash
-Rscript reproduce.R
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+bash run_all.sh tests          # unit tests
+bash run_all.sh prep           # raw/ -> data/*.npz, for every raw file present
+bash run_all.sh smoke          # tiny end-to-end run: simulation, real data, black-box, tables
+WORKERS=32 bash run_all.sh sim real blackbox oneshot theory tables
 ```
 
-Open `reproduce.R` and switch the `stages` flags on or off. Each stage is
-self-contained, writes its outputs to the working directory, and can be resumed
-(the long stages checkpoint incrementally). Approximate runtimes and cost
-drivers are noted next to each flag.
+Stages can be relaunched; finished runs are skipped. Results go to `results/`, and
+`results/tables/checkpoint.md` holds the verdict of the checkpoint. `numpy`, `scipy` and `pandas` are required;
+`gpboost`, `lightgbm`, `catboost` and `torch` are optional and a model whose library is missing is skipped.
 
-The simulation stages regenerate everything from scratch. The application stage
-(`06`) requires the raw ICFES Saber 11 microdata file `SB11_20232.TXT`, publicly
-available from the ICFES data portal, placed in the working directory; the full
-uncertainty-quantified fit takes on the order of two days.
+Estimated cost of the full run (extrapolated from the prototypes, not measured): 80–150 core-hours, most of it in
+the black-box stage. `BB_REPS=2`, a single seed and no `--tune` cut that stage to about a third.
 
-## Dependencies
+## Methods compared
 
-`INLA`, `rstan` (+ a working C++ toolchain), `brms`, `lme4`, `quantreg`,
-`qrLMM`, `lqmm`, `posterior`, `ggplot2`, `stringr`, `HDInterval`.
+| Name | What it is |
+|---|---|
+| `FAM` | **Proposed.** Trained family, residual channel chosen per size class |
+| `TEB` | Exact posterior mean with one temperature (manuscript v0.4) |
+| `BLUP`, `2STEP` | Gaussian mixed model; quantile regression on the shrunken group mean |
+| `OS`, `MODE`, `EB` | Order statistic, posterior mode, untempered posterior mean |
+| `AURORA`, `AURORA_KNN` | Order-statistic regression of Ignatiadis et al. (2023), with pinball loss |
+| `GPB-FL`, `GPB-TKC` | GPBoost with the asymmetric Laplace likelihood |
+| `LightGBM`, `CatBoost`, `Emb-add`, `Emb-MLP` | Trees and networks with the group as a categorical feature |
 
-Software versions used: R 4.4.2, INLA 24.12.11, rstan 2.32.7.
+The full list and the checks for the first run are in [docs/CODIGO.md](docs/CODIGO.md).
 
-## Notes
+## Data
 
-Fitted objects, checkpoints, raw data, and intermediate CSVs are not tracked
-(see `.gitignore`); they are regenerated by the scripts above.
+Airbnb, Wages and AU imports come from the benchmark of Sigrist (2023),
+[arXiv:2307.02071](https://arxiv.org/abs/2307.02071), and are in `raw/`. Vehicles and Rossmann are not
+redistributed; [raw/README.md](raw/README.md) says where to put them.
+
+## History
+
+Until November 2026 this repository held the R code of the EM-INLA algorithm for hierarchical Bayesian quantile
+regression. That code is preserved under the tag `em-inla-final`.
