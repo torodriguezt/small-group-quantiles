@@ -48,7 +48,9 @@ def lmm_fit(y, X, gid, rows=None):
         wg = gam / (1 + n * gam)
         A = XtX - (Sx * wg[:, None]).T @ Sx
         bvec = Xty - (Sx * (wg * Sy)[:, None]).sum(axis=0)
-        beta = np.linalg.solve(A, bvec)
+        # lstsq instead of solve: identical when X has full rank; minimum-norm solution when a rare dummy is absent
+        # from the fit rows (some Airbnb folds), where solve failed or returned huge coefficients
+        beta = np.linalg.lstsq(A, bvec, rcond=1e-10)[0]
         Sr = Sy - Sx @ beta
         rss = yty - 2 * beta @ Xty + beta @ XtX @ beta - np.sum(wg * Sr ** 2)
         sig2e = rss / N

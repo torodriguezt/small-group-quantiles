@@ -28,3 +28,6 @@ catboost_info/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Descargas comprimidas de los datos crudos
+/*.zip

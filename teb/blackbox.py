@@ -51,11 +51,18 @@ class GPBoostLinear:
                                  num_parallel_threads=self.threads)
         params = dict(trace=False)
         params.update(self.fit_params)
-        self.model.fit(y=np.asarray(y, float), X=np.asarray(X, float), params=params)
+        # GPBoost fails ("scale = nan") on a rank-deficient X: keep a maximal set of independent columns
+        from scipy.linalg import qr
+        X = np.asarray(X, float)
+        _, r, piv = qr(X, mode="economic", pivoting=True)
+        d = np.abs(np.diag(r))
+        self.cols = np.sort(piv[: int(np.sum(d > 1e-8 * d[0]))])
+        self.model.fit(y=np.asarray(y, float), X=X[:, self.cols], params=params)
         return self
 
     def predict(self, X, g):
-        pred = self.model.predict(X_pred=np.asarray(X, float), group_data_pred=np.asarray(g), predict_var=False,
+        X = np.asarray(X, float)[:, self.cols]
+        pred = self.model.predict(X_pred=X, group_data_pred=np.asarray(g), predict_var=False,
                                   predict_response=False)
         return np.asarray(pred["mu"], float).ravel()
 
