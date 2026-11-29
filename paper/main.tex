@@ -1,0 +1,693 @@
+% ======================================================================
+%  Order Statistics in Disguise -- v0.4
+%  Rewrite of manuscript_actual.pdf (v0.3, 28 Nov 2026).
+%  * Builds with a generic two-column layout. If icml2025.sty (or the
+%    current ICML style file renamed to icml2025.sty) is placed in this
+%    folder, the official anonymous ICML submission style is used.
+%  * Red [TODO: ...] marks content that depends on experiments that must
+%    be rerun, or on references that are still missing.
+%  * Change log and open items: CAMBIOS.md (same folder).
+% ======================================================================
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+\newif\ificmlstyle
+\IfFileExists{icml2025.sty}{\icmlstyletrue}{\icmlstylefalse}
+\ificmlstyle
+  \usepackage{icml2025}
+\else
+  \usepackage[letterpaper,left=0.75in,right=0.75in,top=1in,bottom=1in,columnsep=0.25in]{geometry}
+  \usepackage{times}
+  \usepackage[round,authoryear]{natbib}
+\fi
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{amsmath,amssymb,mathtools,amsthm}
+\usepackage[shortlabels]{enumitem}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+% ---------------- Theorem environments (one counter per section) ----------------
+% Aliased counters so that cleveref prints "Proposition", "Lemma", ... (with a
+% plain shared counter, cleveref 0.21 + recent LaTeX kernels print "Theorem").
+\usepackage{aliascnt}
+\newcommand{\sharedtheorem}[2]{%
+  \newaliascnt{#1}{theorem}\newtheorem{#1}[#1]{#2}\aliascntresetthe{#1}}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\sharedtheorem{proposition}{Proposition}
+\sharedtheorem{lemma}{Lemma}
+\sharedtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\sharedtheorem{definition}{Definition}
+\sharedtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\sharedtheorem{remark}{Remark}
+\crefname{proposition}{Proposition}{Propositions}
+\crefname{lemma}{Lemma}{Lemmas}
+\crefname{corollary}{Corollary}{Corollaries}
+\crefname{definition}{Definition}{Definitions}
+\crefname{assumption}{Assumption}{Assumptions}
+\crefname{remark}{Remark}{Remarks}
+
+% ---------------- Notation: single source of truth (see Table A.1) ----------------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\N}{\mathcal{N}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Leb}{Leb}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\newcommand{\Eg}{\E_g}            % posterior expectation of u_g
+\newcommand{\Varg}{\Var_g}
+\newcommand{\Covg}{\Cov_g}
+\newcommand{\rhot}{\rho_\tau}      % check (pinball) loss
+\newcommand{\psit}{\psi_\tau}      % its derivative
+\newcommand{\ct}{c_\tau}           % max(tau, 1 - tau)
+\newcommand{\umode}{\hat u}        % posterior mode
+\newcommand{\ap}{a^{+}}
+\newcommand{\am}{a^{-}}
+\newcommand{\Rsk}{\mathcal{R}}     % risk
+\newcommand{\Rhat}{\widehat{\mathcal{R}}}
+\newcommand{\F}{\mathcal{F}}       % fold of groups
+\newcommand{\mv}{{(-v)}}           % fitted without fold v
+\newcommand{\gridC}{\mathcal{C}}   % temperature grid
+\newcommand{\todo}[1]{{\color{red}\textbf{[TODO:}~#1\textbf{]}}}
+
+\newcommand{\papertitle}{Order Statistics in Disguise: Calibrated Quantile Prediction for Many Small Groups}
+\ificmlstyle
+  \icmltitlerunning{Order Statistics in Disguise}
+\fi
+
+\begin{document}
+
+\ificmlstyle
+\twocolumn[
+\icmltitle{\papertitle}
+\begin{icmlauthorlist}
+\icmlauthor{Anonymous Authors}{anon}
+\end{icmlauthorlist}
+\icmlaffiliation{anon}{Anonymous Institution}
+\icmlcorrespondingauthor{Anonymous Author}{anon.email@domain.com}
+\icmlkeywords{quantile regression, random effects, empirical Bayes, conformal prediction, categorical features}
+\vskip 0.3in
+]
+\printAffiliationsAndNotice{}
+\else
+\twocolumn[{\centering{\Large\bfseries \papertitle\par}\vskip 0.12in{\normalsize Anonymous Authors\par}\vskip 0.25in}]
+\fi
+
+% ======================================================================
+\begin{abstract}
+Random effects handle a categorical feature with many levels by shrinking each level toward a common distribution. When the target is a quantile and most levels have one to three observations, the resulting predictions are badly miscalibrated: on Airbnb, the $0.95$ quantile fitted by GPBoost lies above only $61\%$ of the new prices of hosts with one training listing. We show that this is not an approximation error. With an asymmetric Laplace working likelihood and a Gaussian group effect, the posterior of a group effect is a mixture of $n+1$ truncated normals, and two exact mechanisms follow. The posterior mode, which Laplace approximations, h-likelihood and an embedding trained with pinball loss and weight decay all predict, is an order statistic of the group's residuals, and covers $k/(n+1)$ of new observations instead of $\tau$. The scale chosen by marginal likelihood is at most twice the training check loss and of order $1-\tau$ at extreme levels, where even the posterior mean depends on a group only through its most extreme residual. We propose tempered empirical Bayes (TEB), which predicts with the exact posterior mean at a temperature chosen by closed-form leave-one-out, cross-fits its global parameters over groups, and calibrates one offset per group size on held-out groups. Its coverage given the group size is at least $\tau$ in finite samples, for any noise law and any learner that supplies the fixed part, and its risk is asymptotically no worse than that of empirical Bayes with the best size-specific recalibration. \todo{one sentence with the main empirical result, after rerunning \cref{sec:experiments}.}
+\end{abstract}
+
+% ======================================================================
+\section{Introduction}\label{sec:intro}
+
+Many prediction problems involve a categorical feature with thousands of levels and few observations per level: hosts on a rental platform, workers in a panel, products, patients. Predicting for a level seen once or twice is a few-shot problem: the estimate of its effect must borrow from a distribution learned across levels, as in hierarchical-Bayes views of meta-learning \citep{grant2018recasting}. Random effects do exactly this, and they are part of tree-based and neural models \citep{hajjem2014mixed,sigrist2022gaussian,simchoni2021using}. When the target is a quantile---a price ceiling, a stock level, a risk threshold---the standard approach adopts the asymmetric Laplace distribution (ALD) as a working likelihood \citep{yu2001bayesian,geraci2007quantile}, predicts each group effect by its posterior mode, and chooses the ALD scale and the random-effect variance by (approximate) marginal likelihood \citep{geraci2014linear,sigrist2023latent}.
+
+In the regime that motivates random effects, many small groups, these predictions fail in a specific way. On Airbnb listings, where 87\% of the hosts have a single listing, the $0.95$ quantile fitted by GPBoost lies above only 61\% of the new prices of hosts with one training listing, and the error shrinks as groups grow (\cref{fig:coverage}). Because the check loss has no curvature, the failure is naturally attributed to the Laplace approximation. It is not: with the posterior computed exactly, the mode covers 52\%, 66\% and 73\% of the new prices of hosts with one, two and three training listings---the $1/2$, $2/3$ and $3/4$ of an order statistic.
+
+The failure is not specific to mixed models, and recalibration does not remove it. For fixed scales, the Fisher--Laplace criterion of GPBoost, the h-likelihood, and the training loss of a scalar embedding of the category fitted with pinball loss and weight decay are one objective, whose prediction is the posterior mode (\cref{prop:one-objective}). A global shift of the predictions, conformal or not, can match the average coverage but not the coverage at each group size (\cref{rem:global-shift}).
+
+\paragraph{Contributions.}
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+\item \emph{Exact analysis} (\cref{sec:analysis}). With a Gaussian random intercept, the ALD marginal likelihood and the posterior of a group effect are a mixture of $n+1$ truncated normals (\cref{prop:exact}). The posterior mode is the median of the residuals and $n+1$ data-free centers; at small scales it is the order statistic $r_{(\lceil\tau n\rceil)}$, calibrated at $k/(n+1)$ rather than $\tau$ (\cref{prop:mode,cor:kn1}). The scale chosen by marginal likelihood is at most twice the training check loss and of order $1-\tau$ at extreme levels, where even the posterior mean depends on a group only through its most extreme residual (\cref{thm:scale}).
+\item \emph{A calibrated method} (\cref{sec:teb}). Tempered empirical Bayes (TEB) predicts with the exact posterior mean at a temperature chosen by closed-form leave-one-out, cross-fits its global parameters over groups, and calibrates one offset per group size on held-out groups. Its coverage given the group size is at least $\tau$ in finite samples, whatever the noise law and the learner that supplies the fixed part (\cref{thm:coverage}); its leave-one-out risk estimate is unbiased (\cref{prop:honest}); and it is asymptotically no worse than empirical Bayes with its best size-specific recalibration (\cref{thm:risk-informal}).
+\item \emph{Evaluation} (\cref{sec:experiments}). \todo{summary after the rerun: simulation with known quantiles; real datasets in the many-small-groups regime; competitors with global and size-specific recalibration, including an entity-embedding network and the mode with tuned shrinkage.}
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{figures/fig1_coverage_airbnb.pdf}{%
+  \includegraphics[width=\textwidth]{figures/fig1_coverage_airbnb.pdf}}{%
+  \includegraphics[width=\textwidth]{figures/fig1_coverage_airbnb.png}}
+\caption{Share of test responses below the fitted $0.95$ and $0.05$ quantiles on Airbnb, by the number of training observations of the group. The exact posterior mode is also the prediction of a scalar embedding of the host trained with pinball loss and weight decay (\cref{prop:one-objective}). Dotted curves: the order-statistic calibration $k/(n+1)$ of \cref{cor:kn1}. Dashed lines: nominal levels. \todo{the last panel is the TEB of v0.3; regenerate it with TEB as defined in \cref{sec:teb} (cross-fitted, size offsets), export as PDF with larger fonts, and replace the red/green frames by a colour-blind-safe cue.}}
+\label{fig:coverage}
+\end{figure*}
+
+% ======================================================================
+\section{Setup and related work}\label{sec:setup}
+
+\paragraph{Model.} We observe $G$ groups; group $g$ has $n_g$ training observations $(x_{gi},y_{gi})$ with $x_{gi}\in\R^p$ and $y_{gi}\in\R$, and $N=\sum_g n_g$. For a level $\tau\in(0,1)$ we consider the linear quantile mixed model with a scalar random intercept,
+\[
+Q_\tau(y_{gi}\mid x_{gi},u_g)=x_{gi}^\top\beta+u_g,\qquad u_g\overset{\text{iid}}{\sim}\N(0,s^2).
+\]
+With residuals $r_{gi}(\beta)=y_{gi}-x_{gi}^\top\beta$, check loss $\rhot(r)=r(\tau-\ind\{r<0\})$ and its derivative $\psit(r)=\tau-\ind\{r<0\}$, the ALD working likelihood with scale $\sigma>0$ is $f_\tau(r;\sigma)=\tau(1-\tau)\sigma^{-1}\exp\{-\rhot(r)/\sigma\}$; the scale acts as the learning rate of a generalized posterior \citep{bissiri2016general}. We write $S_g(u)=\sum_i\rhot(r_{gi}-u)$ for the check loss of group $g$ at $u$; $\Eg$, $\Varg$ and $p_g$ for the posterior expectation, variance and density of $u_g$; $h=s^2/\sigma$; and $\ct=\max(\tau,1-\tau)$. \Cref{tab:notation} collects the notation.
+
+\paragraph{Target.} We predict a new observation of a group with $m$ training observations ($m=0$ for a group unseen in training) and evaluate both the pinball loss $\E\rhot(y-\hat q)$ and the coverage given the group size, $\Prob(y\le\hat q\mid m)$, which should equal $\tau$ at every $m$.
+
+\paragraph{Quantile regression with random effects.} \citet{koenker2004quantile} treats group effects as $\ell_1$-penalized parameters, without a marginal likelihood. Likelihood-based mixed models adopt the ALD as a working likelihood \citep{geraci2007quantile}, which gives consistent regression estimates under misspecification \citep{sriram2013posterior,yang2016posterior}; random intercepts are integrated by quadrature in \texttt{lqmm} \citep{geraci2014linear,geraci2014lqmm} or by EM-type algorithms through the normal--exponential mixture representation of the ALD \citep{kozumi2011gibbs,galarza2017quantile}. With many small groups, fixed-effect estimators suffer an incidental-parameter bias \citep{kato2012asymptotics}, and two-step estimators remove a predicted group effect before a quantile regression \citep{canay2011simple}. All of these treat $\sigma$ as a likelihood parameter; we show that this choice, and not the approximation, causes the miscalibration.
+
+\paragraph{Random effects and categorical features in machine learning.} Target encoding leaks and overfits rare categories \citep{micci2001preprocessing,pargent2022regularized}, and learned embeddings \citep{guo2016entity} add many poorly determined parameters in this regime. Random-effects extensions of trees and networks \citep{hajjem2014mixed,sigrist2022gaussian,sigrist2023latent,simchoni2021using,simchoni2023integrating} focus on the conditional mean; for quantiles, Laplace approximations replace the degenerate Hessian of the check loss by a surrogate curvature \citep{todo_tkc}. Whatever the curvature, these predictors are posterior modes.
+
+\paragraph{Generalized Bayes and learning rates.} Under misspecification, generalized Bayesian inference replaces the likelihood with an exponentiated loss whose learning rate must be chosen \citep{bissiri2016general,grunwald2017inconsistency,holmes2017assigning,syring2019calibrating,wu2023comparison}. For additive quantile regression, \citet{fasiolo2021fast} calibrate the scale of a smoothed ALD as a learning rate, and in Bayesian deep learning tempered posteriors often predict better \citep{wenzel2020good}. In our model the question has an exact answer: marginal likelihood sets the learning rate too small, and TEB selects it by an out-of-sample criterion available in closed form.
+
+\paragraph{Conformal calibration.} Conformalized quantile regression shifts a quantile predictor by a held-out quantile of its errors \citep{romano2019conformalized}; Mondrian conformal prediction calibrates within categories \citep{vovk2005algorithmic}, and hierarchical data call for calibration at the level of groups \citep{dunn2023distribution,lee2023distribution}. Exact coverage conditional on every group is not attainable in general \citep{barber2021limits}. Our offsets are a Mondrian calibration by group size whose reference groups have one more observation than the groups they calibrate; the exact posterior makes them cheap, and the analysis of \cref{sec:analysis} makes them necessary.
+
+% ======================================================================
+\section{Why small groups break: an exact analysis}\label{sec:analysis}
+
+\subsection{The exact posterior of a group effect}
+Under the ALD likelihood the check loss is linear between consecutive residuals, so the integrand against the Gaussian prior splits into $n+1$ Gaussian pieces.
+
+\begin{proposition}[Exact posterior]\label{prop:exact}
+Fix $(\beta,\sigma,s^2)$ and a group with residuals $r_1,\dots,r_n$, ordered as $r_{(1)}\le\dots\le r_{(n)}$, with $r_{(0)}=-\infty$, $r_{(n+1)}=+\infty$ and $I_k=(r_{(k)},r_{(k+1)})$. On $I_k$ the check loss is linear, $S(u)=(k-\tau n)u+S^0_k$ with $S^0_k=\tau\sum_{j}r_j-\sum_{j\le k}r_{(j)}$. For $k=0,\dots,n$ let $\mu_k=h(n\tau-k)$ and
+\[
+\omega_k=e^{\mu_k^2/(2s^2)-S^0_k/\sigma}\Big[\Phi\Big(\tfrac{r_{(k+1)}-\mu_k}{s}\Big)-\Phi\Big(\tfrac{r_{(k)}-\mu_k}{s}\Big)\Big].
+\]
+Then the marginal likelihood of the group is
+\begin{equation}\label{eq:marginal}
+\begin{aligned}
+L(\beta,\sigma,s^2)&=\int\prod_{i=1}^{n}f_\tau(r_i-u;\sigma)\,\varphi(u;0,s^2)\,du\\
+&=\Big(\frac{\tau(1-\tau)}{\sigma}\Big)^{n}\sum_{k=0}^{n}\omega_k,
+\end{aligned}
+\end{equation}
+and the posterior of $u$ is the mixture, with weights proportional to $\omega_k$, of the $\N(\mu_k,s^2)$ distributions truncated to $I_k$.
+\end{proposition}
+
+The integrand of \eqref{eq:marginal} is jointly log-concave in $(\beta,u)$, so $\log L$ is concave in $\beta$ by Pr\'ekopa's theorem \citep{prekopa1973logarithmic}, strictly so with a full-rank design (\cref{lem:scores}); $\beta$ can be fitted without approximation, at a cost of $O(n\log n)$ per group (\cref{app:numerics}). The posterior has two point summaries in closed form: its mean $M(r;\sigma,s^2)$, a weighted average of truncated-normal means \eqref{eq:post-mean}, and its mode $\umode$. For $n=1$, \eqref{eq:marginal} is the normal--Laplace density \citep{reed2004double}, and the decomposition is the one-dimensional analogue of the orthant decomposition of the Bayesian lasso posterior \citep{hans2009bayesian}.
+
+\subsection{The posterior mode is an order statistic}
+
+\begin{proposition}[The posterior mode]\label{prop:mode}
+Fix a group with distinct residuals and let $k_g=\lceil\tau n_g\rceil$, $\ap_g=k_g-\tau n_g$ and $\am_g=\tau n_g-k_g+1$.
+\begin{enumerate}[(i),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item The mode $\umode_g$ is the median of the $2n_g+1$ numbers $r_{g1},\dots,r_{gn_g},\mu_0,\dots,\mu_{n_g}$. It is a residual or a center, and the centers do not depend on the data.
+\item If $\tau n_g\notin\Z$, the mode is the sample $\tau$-quantile $r_{g(k_g)}$ if and only if $-\ap_g h\le r_{g(k_g)}\le\am_g h$.
+\item Almost everywhere, the gradient of $\umode_g$ in the residuals is zero or a coordinate vector, whereas $M_g$ is continuously differentiable with positive partial derivatives that sum to $1-\Varg(u)/s^2\in(0,1)$.
+\end{enumerate}
+\end{proposition}
+
+Part (i) generalizes the median formula of \citet{li2009new} to the check loss. When $h=s^2/\sigma$ is large relative to the residuals, the condition in (ii) holds and the mode collapses onto the sample quantile, inheriting the calibration of an order statistic.
+
+\begin{corollary}\label{cor:kn1}
+Fix $\beta$. If the residuals of a group and the residual $r_{\rm new}$ of a new observation of the same group are exchangeable and almost surely distinct, then $\Prob(r_{\rm new}\le r_{g(k)})=k/(n_g+1)$.
+\end{corollary}
+
+At $\tau=0.95$ and $n_g\le19$, $k_g=n_g$: a predictor on $r_{g(k_g)}$ covers $1/2$, $2/3$ and $3/4$ of new observations for $n_g=1,2,3$, the curve of \cref{fig:coverage}. This predictor is not a quirk of one algorithm.
+
+\begin{proposition}[One objective]\label{prop:one-objective}
+Fix $(\sigma,s^2)$, let $\lambda=\sigma/s^2$ and, for $u\in\R^G$,
+\[
+Q_\lambda(\beta,u)=\sum_{g,i}\rhot\big(r_{gi}(\beta)-u_g\big)+\frac{\lambda}{2}\|u\|_2^2.
+\]
+Up to a term that depends neither on $\beta$ nor on the data, the Fisher--Laplace criterion of GPBoost is
+\[
+-\sigma^{-1}\min\nolimits_u Q_\lambda(\beta,u).
+\]
+Its estimate and predicted group effects are therefore the minimizer of $Q_\lambda$, which is the joint posterior mode, the h-likelihood estimate \citep{lee1996hierarchical}, and the fit of the model $x^\top\beta+e_g$ with a scalar embedding $e_g$ of the category trained with pinball loss and weight decay $\lambda/2$ on the embeddings. For a group with one training residual $r$ the predicted effect is $\min\{\max\{r,-(1-\tau)h\},\tau h\}$.
+\end{proposition}
+
+For a category seen once, the prediction is the residual clipped to a data-free interval: weak decay returns $r$ itself, which a new observation exceeds half of the time, and strong decay shrinks every group to the pooled fit. No choice of $\lambda$ uses the observation without inheriting its calibration.
+
+\begin{remark}[A global shift does not fix it]\label{rem:global-shift}
+Let groups differ only by a location shift, with i.i.d.\ continuous errors $e$. The predictor locked on $r_{g(k_m)}$ plus a common shift $\delta$ covers a new observation of a group with $m$ training observations with probability $\pi_m(\delta)=\Prob\{e_0\le e_{(k_m:m)}+\delta\}$. For $\tau>1-1/m$, $e_{(k_m:m)}$ is the maximum of $m$ errors, which increases stochastically with $m$, so the shift $\delta_m$ that solves $\pi_m(\delta_m)=\tau$ decreases with $m$. One shift, conformal or not, can match the marginal coverage but not the coverage given the group size: small groups stay under-covered and large ones over-covered. \todo{point to the figure of \cref{sec:experiments} with globally shifted competitors (Fig.~3 of v0.3).}
+\end{remark}
+
+\subsection{The scale chosen by marginal likelihood}
+Replacing the mode by the mean is not enough when $(\sigma,s^2)$ is chosen by marginal likelihood.
+
+\begin{theorem}[The marginal-likelihood scale]\label{thm:scale}
+Fix $\beta$ and let $(\hat\sigma,\hat s^2)$ be an interior stationary point of $\sum_g\log L_g$.
+\begin{enumerate}[(a),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \emph{Self-consistency.} $\hat\sigma=N^{-1}\sum_g\Eg[S_g(u)]$ and $\hat s^2=G^{-1}\sum_g\Eg[u^2]$.
+\item \emph{Bound.} For every $\nu\in\R^G$, $\hat\sigma\,\kappa(\nu)\le N^{-1}\sum_g S_g(\nu_g)$, where $\kappa(\nu)=1-\frac{G}{2N}\big(1+\frac{1}{G\hat s^2}\sum_g\nu_g^2\big)$. In particular, with $m_g^+=\max\{r_{g(n_g)},0\}$,
+\begin{gather*}
+\hat\sigma\le\frac{2}{N}\sum_{g,i}\rhot(r_{gi}),\\
+\hat\sigma\,\kappa(m^+)\le\frac{1-\tau}{N}\sum_{g,i}\big(m_g^+-r_{gi}\big).
+\end{gather*}
+\item \emph{Extreme levels.} Fix the residuals of a group of size $n$. If $\tau\uparrow1$, $\sigma\to0$ and $s^2\to s_\infty^2\in(0,\infty)$ with $\sigma/(1-\tau)\to\zeta\in[0,\infty)$, then $M(r;\sigma,s^2)\to T_\zeta(r_{(n)})$, where $T_\zeta(x)=\E[U\mid U>x]$ for $U\sim\N(-s_\infty^2n/\zeta,s_\infty^2)$, and $T_0(x)=x$.
+\end{enumerate}
+\end{theorem}
+
+Part (a) extends to random effects the identity that the maximum-likelihood scale of the ALD is the mean check loss. Part (b) turns it into a bound that needs no assumption on the data: the empirical Bayes (EB) scale is at most twice the training check loss of the fixed part alone. With $\nu_g=m_g^+$, only groups with a positive residual decrease $\kappa(m^+)$, so at extreme levels, where few residuals lie above the fitted quantile, $\hat\sigma$ is of order $1-\tau$ times the mean gap to the group maxima. In that regime part (c) applies (\cref{cor:chain}): the EB posterior mean of a group becomes a function of its largest residual, and its coverage $\Prob\{r_{\rm new}\le T_\zeta(r_{(n)})\}$ depends on $n$, as in the third panel of \cref{fig:coverage}. As $\sigma\to0$ the mean locks onto $r_{(k_g)}$ itself (\cref{prop:locking}), and the locked predictor can be worse than ignoring the groups (\cref{prop:lock-risk}). \todo{report $\kappa(m^+)$ and both bounds of (b) on the real datasets; this replaces Table 11 of v0.3, where the bound with $\nu_g=r_{g(n_g)}$ was void on Airbnb.}
+
+\subsection{Why predict with the posterior mean}
+
+\begin{lemma}[Excess pinball risk]\label{lem:pinball}
+Let $Y$ have a continuous distribution function $F$ with $F(q)=\tau$, and let $\Delta(\varepsilon)=\E\{\rhot(Y-q-\varepsilon)-\rhot(Y-q)\}$. Then $\Delta(\varepsilon)=\int_0^\varepsilon\{F(q+t)-\tau\}\,dt$ and $0\le\Delta(\varepsilon)\le\ct|\varepsilon|$. If $F$ has a density bounded by $\bar f$, then $\Delta(\varepsilon)\le\frac12\bar f\varepsilon^2$; if the density $f$ is continuous at $q$, then $\Delta(\varepsilon)=\frac12f(q)\varepsilon^2+o(\varepsilon^2)$.
+\end{lemma}
+
+Suppose the group effect shifts the conditional law of the response, so that group $g$ has quantile $x^\top\beta+u_g$ and a prediction $x^\top\beta+\umode$ has excess risk $\Delta(\umode-u_g)$. By \cref{lem:pinball}, the expected excess risk given the data is at most $\frac12\bar f\,\E[(\umode-u_g)^2\mid\text{data}]$, which the posterior mean of $u_g$ under the true model minimizes. If the working model holds, that posterior mean is $M_g$, and the mode pays $\E(\umode_g-M_g)^2$ more (\cref{prop:mode-full}(iv)). We do not assume the working model: the noise need not be asymmetric Laplace, and the quadratic bound is loose for the small groups that matter. TEB therefore keeps the posterior mean as its summary but chooses the temperature by out-of-sample pinball loss and calibrates the offsets on held-out groups. \todo{compare with the posterior predictive quantile, the Bayes action if the ALD were the true law (Table 14 of v0.3).}
+
+% ======================================================================
+\section{Tempered empirical Bayes}\label{sec:teb}
+
+\Cref{thm:scale} shows that marginal likelihood sets the learning rate too small for prediction. TEB keeps the exact posterior mean, multiplies the scale by a temperature $c$, and adds an offset that depends on the number of training observations of the group.
+
+\begin{definition}[TEB predictor]\label{def:teb}
+Given global parameters $\theta=(\beta,\sigma,s^2)$, a temperature $c>0$ and offsets $(\delta_m)_{m\ge0}$, the prediction for covariate $x$ in a group with $m$ training residuals $r_g(\beta)$ is
+\[
+\hat q(x)=x^\top\beta+M\big(r_g(\beta);c\sigma,s^2\big)+\delta_m,
+\]
+with $M=0$ when $m=0$.
+\end{definition}
+
+Empirical Bayes prediction is $c=1$, $\delta\equiv0$. A larger $c$ weakens the data relative to the prior and moves the posterior mean away from the locked order statistic of \cref{sec:analysis}.
+
+\paragraph{Cross-fitting over groups.} We split the groups at random into $V$ folds $\F_1,\dots,\F_V$. Everything used to predict a group of $\F_v$ is computed without the data of $\F_v$. The global parameters $\hat\theta^\mv$ maximize the exact marginal likelihood \eqref{eq:marginal} on the other folds, and the temperature $\hat c^\mv$ minimizes, on the same folds, the closed-form leave-one-out criterion
+\begin{equation}\label{eq:loo}
+\Rhat^\mv(c)=\frac{1}{N_2}\sum_{m=1}^{\bar m+1}\min_{|\delta|\le\bar\delta}\sum_{g\in\mathcal G_m}\sum_{i=1}^{n_g}\rhot\big(e_{gi}(c)-\delta\big),
+\end{equation}
+where $e_{gi}(c)=r_{gi}-M(r_{g,-i};c\hat\sigma,\hat s^2)$ is the leave-one-out residual, $\mathcal G_m$ collects the groups of the other folds with $n_g=m+1$ (and $n_g>\bar m+1$ for the last class), $N_2$ is the number of their observations, and all quantities use $\hat\theta^\mv$. Leaving out one observation of a group of size $m+1$ reproduces the task of predicting a new observation from $m$; the inner minimum is the $\tau$-quantile of the corresponding residuals, so the criterion costs one exact fit and one pass over the data per value of $c$. A learner that supplies the fixed part, for example gradient-boosted trees, is cross-fitted with the same folds (nested within the other folds when its predictions enter the fit of $\hat\theta^\mv$; \cref{rem:nested}).
+
+\paragraph{Size offsets from held-out groups.} Fix a fold $v$ and $m\ge0$. Every group $g\in\F_v$ with at least $m+1$ training observations provides one score: draw $m+1$ of its training observations at random, hold one out, and let $e^{(m)}_g$ be the error $r_{g0}-M(r_{g,1:m};\hat c\hat\sigma,\hat s^2)$ of predicting it from the other $m$, with the parameters $\hat\theta^\mv,\hat c^\mv$. With $G^{(v)}_m$ such groups, the offset $\delta^{(v)}_m$ is the $\lceil\tau(G^{(v)}_m+1)\rceil$-th smallest score ($+\infty$ if this rank exceeds $G^{(v)}_m$). For $m=0$ the score is the residual of a random observation, which calibrates predictions for unseen groups.
+
+\begin{assumption}\label{ass:exch}
+(i) Groups are independent, and folds are assigned independently of the data. (ii) Given the sizes, the observations of each group, training and test together, are the first terms of an infinite exchangeable sequence with a common law $Q$ that does not depend on the sizes. (iii) The test observations of a group are a uniformly random subset of its observations.
+\end{assumption}
+
+\begin{theorem}[Coverage given the group size]\label{thm:coverage}
+Under \cref{ass:exch}, for every fold $v$, every $m\ge0$ and every test observation $(x_0,y_0)$ of a group of $\F_v$ with $m$ training observations, conditionally on the sizes and folds of all groups,
+\[
+\tau\le\Prob\{y_0\le\hat q(x_0)\}\le\tau+\frac{1}{G^{(v)}_m+1},
+\]
+where the upper bound requires almost surely distinct scores. This holds for every noise law, every grid of temperatures, and every way of fitting $\hat\theta^\mv$ and the learned fixed part on the other folds.
+\end{theorem}
+
+\Cref{ass:exch}(ii) is what makes groups of different sizes comparable, and it is the main assumption: if the size of a group carries information about its responses \citep{hoffman2001within,seaman2014review}, groups with $m+1$ observations are not a valid reference for groups with $m$. A variant that only uses groups with exactly $m+1$ training observations needs the weaker condition that these two populations share the law of $m+1$ observations, at the price of fewer scores. The guarantee is marginal over the groups of a given size; coverage for each group is not attainable without further assumptions \citep{barber2021limits}. When $G^{(v)}_m<\tau/(1-\tau)$ the offset is infinite; we calibrate the sizes $m\le\bar m$ with $G^{(v)}_m\ge100$ and use the leave-one-out offset of the pooled class beyond, which \cref{thm:coverage} does not cover. \todo{report the empirical coverage above $\bar m$.}
+
+\paragraph{Risk.} Because $\hat\theta^\mv$ does not use fold $v$, the leave-one-out losses of fold $v$ are out-of-sample losses: their average is conditionally unbiased for the risk of the fitted predictor (\cref{prop:honest}), which is the honest version of \eqref{eq:loo}. Up to the rank correction, the offsets are the $\tau$-quantiles of out-of-sample errors, which minimize the risk at each size.
+
+\begin{theorem}[Risk, informal]\label{thm:risk-informal}
+Let \cref{ass:exch} hold with bounded group sizes and finite first moments, and let the global estimates converge. As $G\to\infty$, the temperature selected by \eqref{eq:loo} attains asymptotically the smallest risk in $\gridC$, each offset $\delta^{(v)}_m$ converges to the offset that minimizes the risk of groups with $m$ training observations, and the weighted risk of TEB is asymptotically no larger than that of the posterior mean at any temperature of $\gridC$ with its best size-specific offsets. With $1\in\gridC$, this includes empirical Bayes with its best size-specific recalibration (formal statement: \cref{thm:risk}).
+\end{theorem}
+
+\paragraph{Learned fixed parts.} The fixed part need not be linear. If a learner $\hat f$, for example gradient-boosted trees without the group identifier, is cross-fitted by groups, then the predictions and the leave-one-out criterion of TEB move by at most $2\ct$ times the out-of-sample error of the learner, because the posterior mean is $1$-Lipschitz in the sup norm of the residuals (\cref{lem:lipschitz,thm:blackbox}); \cref{thm:coverage} holds unchanged.
+
+\begin{algorithm}[t]
+\caption{Tempered empirical Bayes (TEB)}\label{alg:teb}
+\begin{algorithmic}[1]
+\REQUIRE training rows of the groups, level $\tau$, folds $V$, grid $\gridC$, largest calibrated size $\bar m$
+\STATE assign the groups to folds $\F_1,\dots,\F_V$ at random
+\FOR{$v=1,\dots,V$}
+\STATE $(\hat\beta,\hat\sigma,\hat s^2)\leftarrow\argmax\sum_{g\notin\F_v}\log L_g$ \hfill exact, \eqref{eq:marginal}
+\STATE $\hat c\leftarrow\argmin_{c\in\gridC}\Rhat^\mv(c)$ \hfill closed form, \eqref{eq:loo}
+\FOR{$m=0,\dots,\bar m$}
+\STATE for each $g\in\F_v$ with $n_g\ge m+1$: draw $m+1$ rows, hold one out, $e^{(m)}_g\leftarrow r_{g0}-M(r_{g,1:m};\hat c\hat\sigma,\hat s^2)$
+\STATE $\delta^{(v)}_m\leftarrow$ the $\lceil\tau(G^{(v)}_m+1)\rceil$-th smallest $e^{(m)}_g$
+\ENDFOR
+\STATE for a row of $g\in\F_v$ with $m$ training rows: $\hat q\leftarrow x^\top\hat\beta+M(r_g;\hat c\hat\sigma,\hat s^2)+\delta^{(v)}_{m}$ \hfill ($m>\bar m$: pooled offset)
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Cost.} TEB needs $V$ exact fits on a fraction $(V-1)/V$ of the groups, one pass over the leave-one-out residuals per temperature and fold, and one pass for the scores; with a learned fixed part, $V(V-1)$ inner learner fits. \todo{timings per dataset (replaces Table 4 of v0.3).}
+
+% ======================================================================
+\section{Experiments}\label{sec:experiments}
+
+\todo{Every number in this section must be regenerated under the protocol below. The v0.3 results evaluated a different method (an estimation temperature, a global offset, no cross-fitting) and are not reused, except the diagnostic coverages of \cref{fig:coverage}.}
+
+We ask four questions. \emph{RQ1 (diagnosis):} does the exact analysis predict the failure of mode-based predictors, including an entity embedding trained with pinball loss? \emph{RQ2 (calibration):} does TEB attain coverage $\tau$ at every group size, and do global or size-specific recalibrations of the competitors? \emph{RQ3 (accuracy):} is the pinball loss of TEB lower than that of random-effects, tree-based, embedding and two-step methods, with linear and learned fixed parts? \emph{RQ4 (ablations):} what do the posterior mean (against the mode with tuned shrinkage), the temperature, the size offsets and cross-fitting each contribute?
+
+\paragraph{Synthetic data.} Each dataset has $G=2{,}000$ groups. The number of training observations of a group is 1, 2, 3, 5, 10 or 30, with probabilities 0.15, 0.25, 0.20, 0.20, 0.12 and 0.08, and each group has five further observations for testing. The response is $y_{gi}=1+2x_{gi}+v_g+s_{gi}e_{gi}$ with $x_{gi}\sim U(0,2)$ and $v_g\sim\N(0,1)$, under four designs: normal errors; skewed, heteroscedastic errors (standardized Gamma$(2,1)$, $s_{gi}=1+x_{gi}/2$); a group-specific scale ($s_{gi}=e^{w_g}$, $w_g\sim\N(0,0.5^2)$); and heavy tails (standardized $t_3$). In the third design the group effect depends on the level; in the others it shifts the whole distribution. Levels $\tau\in\{0.1,0.5,0.9,0.95\}$, ten replicates per design and level. Since the true quantile $q$ is known we report the excess pinball loss, the mean of $\rhot(y-\hat q)-\rhot(y-q)$, and the coverage by group size. \todo{add a design with informative group size (\cref{ass:exch}(ii) violated).}
+
+\paragraph{Real data.} We fixed the real datasets by a rule before fitting any method: the grouped datasets of \citet{todo_grouped} and the datasets of the high-cardinality benchmark of \citet{todo_benchmark} with a single grouping variable; we excluded Parkinsons Telemonitoring, whose response is interpolated in time within each patient, and added School \citep{argyriou2008convex}, a multi-task benchmark with few large groups (\cref{tab:datasets}). In every group with at least two observations, a third of them (rounded down, at least one) go to the test set; groups with one observation stay in training. \todo{add at least three datasets with median group size at most three and $N\ge20{,}000$.}
+
+\begin{table}[t]
+\centering
+\caption{Real datasets (unchanged from v0.3).}\label{tab:datasets}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Dataset & $N$ & Groups & Median $n_g$ & $n_g{=}1$ (\%) & $p$ \\
+\midrule
+Airbnb & 49{,}976 & 39{,}393 & 1 & 87 & 196 \\
+Wages & 28{,}013 & 4{,}696 & 5 & 12 & 53 \\
+AUimport & 125{,}602 & 4{,}999 & 29 & $<1$ & 8 \\
+School & 15{,}362 & 139 & 103 & 0 & 27 \\
+Labor & 358 & 83 & 5 & 10 & 3 \\
+Orthodont & 108 & 27 & 4 & 0 & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Methods.} \todo{final list.} Same model: GPBoost with the Fisher--Laplace approximation (default and multistart), the exact posterior mode at the EB scale, the mode with its shrinkage $\lambda$ and an offset tuned by the same leave-one-out criterion (the embedding of \cref{prop:one-objective} with tuned weight decay), and the exact EB mean. Machine learning: LightGBM and CatBoost with the group as a categorical feature, with tuned categorical smoothing; a network with an entity embedding of the group trained with pinball loss and tuned weight decay. Two-step: a Gaussian mixed model for the mean followed by quantile regression on the responses minus the predicted group effect, or with the shrunken group mean as a covariate. \texttt{lqmm} on the small datasets. Each method with a linear and a learned fixed part.
+
+\paragraph{Recalibration.} Every competitor receives two recalibrations computed by five-fold cross-validation over training rows---refitted on four folds, it predicts the fifth, whose rows keep the other rows of their group in the fit---: a global shift, as in conformalized quantile regression, and one shift per bin of the number of training rows of the group (1, 2, 3, 4--7, 8+; Mondrian by size). A black-box competitor has to be refitted to condition on a group's other rows, so these shifts carry no finite-sample guarantee; TEB conditions on them in closed form, which is what allows it to hold out whole groups for its global parameters (\cref{thm:coverage}). TEB is never compared with an uncalibrated competitor only.
+
+\paragraph{Metrics and inference.} Pinball loss; coverage error by size, $\sum_m w_m|\widehat{\rm cov}_m-\tau|$ with $w_m$ the share of test rows, and the worst size; interval coverage of $(\hat q_{0.05},\hat q_{0.95})$. Differences between methods are paired by test row and summarized with 95\% intervals from a bootstrap over groups, so that dependence within groups is respected. \todo{results for RQ1--RQ4: figure of coverage by size; table of pinball loss; table of coverage error; ablation table.}
+
+% ======================================================================
+\section{Limitations and discussion}\label{sec:discussion}
+The failure of random-effects quantile regression in small groups is a property of the exact posterior, not of its approximation, and of the scale that marginal likelihood selects. TEB corrects the scale by an out-of-sample criterion and the calibration by size-specific offsets with a finite-sample guarantee. Its limits are those of its model and of \cref{ass:exch}. It handles one grouping factor with a random intercept; with random coefficients the mode interpolates small groups in the same way (\cref{app:rc}), and crossed factors are open. The prior is Gaussian; discrete or nonparametric priors \citep{koenker2014convex} keep the posterior in closed form and are a natural extension. The coverage guarantee needs non-informative group sizes. Each level is fitted separately, so fitted quantiles may cross; rearrangement \citep{chernozhukov2010quantile} removes crossings, but its effect on the size-conditional guarantee is not covered here.
+
+\section*{Impact Statement}
+This paper presents work whose goal is to advance the field of Machine Learning. There are many potential societal consequences of our work, none of which we feel must be specifically highlighted here.
+
+\ificmlstyle
+\bibliographystyle{icml2025}
+\else
+\bibliographystyle{plainnat}
+\fi
+\bibliography{references}
+
+% ======================================================================
+\clearpage
+\appendix
+\onecolumn
+\section{Theory: statements and proofs}\label{app:theory}
+
+\subsection{Notation}\label{app:notation}
+\begin{table}[h]
+\centering
+\caption{Notation. One symbol, one meaning, throughout the paper.}\label{tab:notation}
+\small
+\begin{tabular}{p{0.23\textwidth}p{0.70\textwidth}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$g,\ G,\ i$ & group index, number of groups, observation index \\
+$n_g,\ N,\ m$ & training observations of group $g$; $N=\sum_gn_g$; training observations of the group being predicted ($m=0$: unseen group) \\
+$\tau,\ \ct$ & quantile level; $\max(\tau,1-\tau)$ \\
+$\rhot,\ \psit$ & check loss $r(\tau-\ind\{r<0\})$; its derivative $\tau-\ind\{r<0\}$ \\
+$\beta,\ x_{gi},\ r_{gi}$ & fixed effects; covariates; residual $y_{gi}-x_{gi}^\top\beta$ \\
+$r_{(k)},\ r_{g(k)},\ k_g$ & order statistics of the residuals of one group (group index added when needed); $k_g=\lceil\tau n_g\rceil$ \\
+$\ap_g,\ \am_g$ & $k_g-\tau n_g$ and $\tau n_g-k_g+1$, the slopes of $S_g$ right and left of $r_{g(k_g)}$ \\
+$\sigma,\ s^2,\ h$ & ALD scale (learning rate); prior variance of $u_g$; $h=s^2/\sigma$ \\
+$\theta$ & global parameters $(\beta,\sigma,s^2)$; on the log scale $(\beta,\log\sigma,\log s^2)$ in \cref{app:crossfit} \\
+$S_g(u)$ & $\sum_i\rhot(r_{gi}-u)$ \\
+$I_k,\ \mu_k,\ S^0_k,\ \omega_k$ & interval, center, intercept and weight of the $k$-th piece of the posterior (\cref{prop:exact}) \\
+$L_g,\ \ell_g$ & marginal likelihood \eqref{eq:marginal} of group $g$ and its logarithm \\
+$\Eg,\ \Varg,\ \Covg,\ p_g$ & posterior expectation, variance, covariance and density of $u_g$ \\
+$M,\ \umode$ & posterior mean \eqref{eq:post-mean}; posterior mode \\
+$c,\ \gridC$ & temperature; its grid \\
+$\delta_m$ & offset for groups with $m$ training observations \\
+$\F_v,\ V,\ ^\mv$ & fold $v$ of groups; number of folds; quantity fitted without $\F_v$ \\
+$e_{gi},\ e^{(m)}_g$ & leave-one-out residual; subsampled calibration score of group $g$ for size $m$ \\
+$G^{(v)}_m$ & number of groups of $\F_v$ with at least $m+1$ training observations \\
+$\Rsk_m,\ \Rsk,\ \alpha_m$ & risk for groups with $m$ training observations; weighted risk; its weights \\
+$\kappa(\nu),\ m_g^+$ & factor of the scale bound (\cref{thm:scale}); $\max\{r_{g(n_g)},0\}$ \\
+$T_\zeta$ & limit map of \cref{thm:scale}(c) \\
+$\N,\ \varphi,\ \Phi$ & normal law; its density; standard normal distribution function \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exact posterior and regularity}\label{app:exact}
+
+\begin{proof}[Proof of \cref{prop:exact}]
+The ALD density gives $L=\{\tau(1-\tau)/\sigma\}^n\int e^{-S(u)/\sigma}\varphi(u;0,s^2)\,du$. On $I_k$ exactly $k$ residuals lie below $u$, so $S(u)=\tau\sum_{j>k}(r_{(j)}-u)+(1-\tau)\sum_{j\le k}(u-r_{(j)})=(k-\tau n)u+S^0_k$. Completing the square,
+\[
+-\frac{(k-\tau n)u+S^0_k}{\sigma}-\frac{u^2}{2s^2}=-\frac{(u-\mu_k)^2}{2s^2}+\frac{\mu_k^2}{2s^2}-\frac{S^0_k}{\sigma}.
+\]
+Integrating over $I_k$ with the factor $(2\pi s^2)^{-1/2}$ of the prior gives $\omega_k$, and summing over $k$ gives \eqref{eq:marginal}. Restricted to $I_k$ the posterior is proportional to the $\N(\mu_k,s^2)$ density, which gives the mixture. With ties some intervals are empty and contribute zero.
+\end{proof}
+
+With $z_k^-=(r_{(k)}-\mu_k)/s$, $z_k^+=(r_{(k+1)}-\mu_k)/s$ and $w_k=\omega_k/\sum_j\omega_j$, the moments of a truncated normal give
+\begin{equation}\label{eq:post-mean}
+M(r;\sigma,s^2)=\sum_{k=0}^{n}w_k\Big[\mu_k+s\,\frac{\varphi(z_k^-)-\varphi(z_k^+)}{\Phi(z_k^+)-\Phi(z_k^-)}\Big].
+\end{equation}
+
+\begin{lemma}[The mode is a median]\label{lem:median}
+The posterior mode $\umode$ of one group is the $(n+1)$-th smallest of the $2n+1$ numbers $r_1,\dots,r_n,\mu_0,\dots,\mu_n$. For $\tau=1/2$ this is the median formula of \citet{li2009new}.
+\end{lemma}
+
+\begin{proof}
+The mode minimizes the convex function $V(u)=S(u)/\sigma+u^2/(2s^2)$, so it is the point where the left derivative is $\le0$ and the right derivative is $\ge0$. With $x(u)=n\tau-u/h$, $\sigma V'_-(u)=\#\{i:r_i<u\}-x(u)$ and $\sigma V'_+(u)=\#\{i:r_i\le u\}-x(u)$. Since $\mu_k<u$ if and only if $k>x(u)$, the multiset $Z=\{r_1,\dots,r_n,\mu_0,\dots,\mu_n\}$ has $\#\{i:r_i<u\}+\#\{k\in\{0,\dots,n\}:k>x(u)\}$ elements below $u$, and this number is at most $n$ if and only if $\#\{i:r_i<u\}\le x(u)$, that is, $V'_-(u)\le0$; the three cases $x(u)<0$, $0\le x(u)\le n$ and $x(u)>n$ are covered by the same count. In the same way, $V'_+(u)\ge0$ if and only if at least $n+1$ elements of $Z$ are at or below $u$. Hence $\umode$ is the $(n+1)$-th smallest element of $Z$.
+\end{proof}
+
+\begin{lemma}[Scores, shrinkage and concavity]\label{lem:scores}
+Fix one group, let $f_i=x_i^\top\beta$, $p_i=\Prob_g(u>r_i)$ and $\ell=\log L$.
+\begin{enumerate}[(i),leftmargin=*]
+\item $\partial\ell/\partial f_i=(\tau-p_i)/\sigma$, so $\nabla_\beta\ell=\sigma^{-1}\sum_i(\tau-p_i)x_i$ and $\|\nabla_\beta\ell\|\le\ct\sigma^{-1}\sum_i\|x_i\|$; $\partial\ell/\partial\log\sigma=-n+\Eg[S(u)]/\sigma$; $\partial\ell/\partial\log s^2=(\Eg[u^2]-s^2)/(2s^2)$.
+\item $1-\Varg(u)/s^2=\sigma^{-1}\Covg(u,S'(u))\in(0,1)$.
+\item $\partial^2\ell/\partial f_i\partial f_j=\sigma^{-2}\{\min(p_i,p_j)-p_ip_j\}-\sigma^{-1}\ind\{i=j\}p_g(r_i)$, and this matrix is negative definite. Hence $\ell$ is twice continuously differentiable and concave in $\beta$, and $\sum_g\ell_g$ is strictly concave in $\beta$ if and only if the stacked design matrix has full column rank.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) $\ell=n\log\{\tau(1-\tau)\}-n\log\sigma+\log\int e^{-S(u)/\sigma}\varphi(u;0,s^2)\,du$ and $\partial\rhot(r_i-u)/\partial f_i=-\psit(r_i-u)$, so $\partial\ell/\partial f_i=\Eg\psit(r_i-u)/\sigma=(\tau-p_i)/\sigma$; differentiation under the integral is justified by dominated convergence, since $\rhot$ is Lipschitz and $e^{-S/\sigma}\le1$. The derivatives in $\log\sigma$ and $\log s^2$ follow in the same way, with $s^2\partial_{s^2}\log\varphi(u;0,s^2)=(u^2-s^2)/(2s^2)$.
+(ii) Gaussian integration by parts, $u\varphi(u;0,s^2)=-s^2\varphi'(u;0,s^2)$, gives $\Eg[uH(u)]=s^2\Eg[H'(u)-\sigma^{-1}H(u)S'(u)]$ for absolutely continuous $H$ of polynomial growth; $H=1$ and $H(u)=u$ give $\Varg(u)=s^2-(s^2/\sigma)\Covg(u,S'(u))$. With $U,U'$ independent posterior draws, $\Covg(u,S')=\frac12\E[(U-U')(S'(U)-S'(U'))]>0$ because $S'$ is nondecreasing and not constant, and the left side is below one because $\Varg(u)>0$.
+(iii) Differentiating $p_j=\Eg\ind\{u>y_j-f_j\}$ in $f_i$: the threshold contributes $\ind\{i=j\}p_g(r_j)$ and the posterior contributes $\Covg(\ind\{u>r_j\},\psit(r_i-u))/\sigma=-\{\min(p_i,p_j)-p_ip_j\}/\sigma$, which gives the Hessian. Concavity in $\beta$ follows also from Pr\'ekopa's theorem \citep{prekopa1973logarithmic}, because $(f,u)\mapsto\sum_i\rhot(y_i-f_i-u)/\sigma+u^2/(2s^2)$ is jointly convex. For strictness, let $P$ be the posterior, $V(u)=S(u)/\sigma+u^2/(2s^2)$ its potential, $v\in\R^n$, $\gamma_v(u)=\sum_iv_i\ind\{u>r_i\}$, $\bar\gamma=\gamma_v-\E_P\gamma_v$, $F(x)=\int_{-\infty}^x\bar\gamma\,dP$ and $\gamma=F/p_g$. By the Hessian formula, $-\sigma^2v^\top(\nabla_f^2\ell)v=\sigma\sum_iv_i^2p_g(r_i)-\Var_P(\gamma_v)$. Summation by parts gives $\Var_P(\gamma_v)=\int\bar\gamma\gamma_v\,dP=-\sum_iv_i\gamma(r_i)p_g(r_i)$ for distinct residuals. Since $\gamma'=\bar\gamma+V'\gamma$ between kinks, $\Var_P(\gamma_v)=\int(\gamma'-V'\gamma)^2dP$; expanding and integrating the cross term by parts between kinks, where $V'$ jumps by $1/\sigma$ at each residual and $V''=1/s^2$ elsewhere, and the boundary terms vanish by the Gaussian tails, gives $\Var_P(\gamma_v)=\int\gamma'^2dP+s^{-2}\int\gamma^2dP+\sigma^{-1}\sum_i\gamma(r_i)^2p_g(r_i)$. Combining the two expressions,
+\[
+-\sigma^2v^\top(\nabla_f^2\ell)v=\frac1\sigma\sum_ip_g(r_i)\big(\gamma(r_i)+\sigma v_i\big)^2+\int\gamma'^2\,dP+\frac{1}{s^2}\int\gamma^2\,dP,
+\]
+with an additional nonnegative Cauchy--Schwarz term under ties. The right side vanishes only if $\gamma\equiv0$, hence $\bar\gamma=0$ and $v=0$. Finally $\nabla_\beta^2\ell=X^\top(\nabla_f^2\ell)X$.
+\end{proof}
+
+\subsection{The posterior mode}\label{app:mode}
+
+\begin{proposition}[Mode versus mean]\label{prop:mode-full}
+Consider one group with distinct residuals, $k=\lceil\tau n\rceil$, $\am=\tau n-k+1$ and $\ap=k-\tau n$.
+\begin{enumerate}[(i),leftmargin=*]
+\item Exactly one of the following holds: (a) $r_{(j)}<\mu_j<r_{(j+1)}$ for some $j\in\{0,\dots,n\}$, and then $\umode=\mu_j$; (b) $\mu_j\le r_{(j)}\le\mu_{j-1}$ for some $j\in\{1,\dots,n\}$, and then $\umode=r_{(j)}$.
+\item If $\tau n\notin\Z$, then $\umode=r_{(k)}$ if and only if $-\ap h\le r_{(k)}\le\am h$, and for any distribution of the residuals $\Prob(\umode\notin\{r_1,\dots,r_n\})\le\Prob(\max_i|r_i|>\min(\am,\ap)h)$.
+\item $M$ is continuously differentiable in the residuals, with $\partial M/\partial r_i=\sigma^{-1}\Covg(u,\ind\{u>r_i\})>0$ and $\sum_i\partial M/\partial r_i=1-\Varg(u)/s^2\in(0,1)$. The mode is continuous and piecewise affine: its gradient is $0$ in the interior of case (a) and the unit vector of one order statistic in the interior of case (b).
+\item If $u\sim\N(0,s^2)$ and, given $u$, the errors $r_i-u$ are i.i.d.\ asymmetric Laplace with scale $\sigma$ and level $\tau$, then $\E(\umode-u)^2=\E(M-u)^2+\E(\umode-M)^2$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) $V(u)=S(u)/\sigma+u^2/(2s^2)$ is continuous, strictly convex and coercive, so its minimizer is unique and characterized by $0\in\partial V(\umode)$. On $(r_{(j)},r_{(j+1)})$, $V'(u)=(j-\tau n)/\sigma+u/s^2$ vanishes only at $u=\mu_j$: case (a). At $r_{(j)}$ the one-sided derivatives are $(j-1-\tau n)/\sigma+r_{(j)}/s^2$ and $(j-\tau n)/\sigma+r_{(j)}/s^2$, so $0\in\partial V(r_{(j)})$ if and only if $\mu_j\le r_{(j)}\le\mu_{j-1}$: case (b).
+(ii) The equivalence is case (b) with $j=k$, because $\mu_k=-\ap h$ and $\mu_{k-1}=\am h$. If case (a) holds for some $j$, then $|\mu_j|=h|\tau n-j|\ge\min(\am,\ap)h>0$ since $\tau n\notin\Z$. If $\mu_j>0$ then $j<\tau n<n$, so $r_{(j+1)}$ is a residual with $r_{(j+1)}>\mu_j$; if $\mu_j<0$ then $j>\tau n>0$, so $r_{(j)}$ is a residual with $r_{(j)}<\mu_j$. In both cases $\max_i|r_i|>\min(\am,\ap)h$.
+(iii) For $u\neq r_i$, $\partial_{r_i}e^{-S(u)/\sigma}=-\sigma^{-1}\psit(r_i-u)e^{-S(u)/\sigma}$, which is dominated by $\sigma^{-1}e^{-S/\sigma}$. Differentiating numerator and denominator of $M$ under the integral gives $\partial M/\partial r_i=-\sigma^{-1}\Covg(u,\psit(r_i-u))=\sigma^{-1}\Covg(u,\ind\{u>r_i\})=\sigma^{-1}p_i(\Eg[u\mid u>r_i]-\Eg u)>0$. Since $\sum_i\ind\{u>r_i\}=S'(u)+\tau n$, the sum is $\sigma^{-1}\Covg(u,S'(u))=1-\Varg(u)/s^2$ by \cref{lem:scores}(ii). The statement on the mode follows from (i).
+(iv) Under correct specification $M=\E[u\mid r]$, and the cross term $\E[(\umode-M)(M-u)]$ vanishes because $\umode-M$ is a function of $r$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:mode}]
+(i) is \cref{lem:median} with \cref{prop:mode-full}(i); (ii) and (iii) are \cref{prop:mode-full}(ii) and (iii).
+\end{proof}
+
+\begin{proof}[Proof of \cref{cor:kn1}]
+By exchangeability and the absence of ties, the rank of $r_{\rm new}$ among the $n_g+1$ residuals is uniform on $\{1,\dots,n_g+1\}$, and $r_{\rm new}\le r_{g(k)}$ if and only if this rank is at most $k$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:one-objective}]
+The Fisher--Laplace criterion expands the integrand of $L_g$ around the mode $\umode_g$ and replaces its curvature, which is zero almost everywhere, by the Fisher information $n_g\tau(1-\tau)/\sigma^2$ \citep{sigrist2023latent}:\todo{confirm the reference for the quantile version used by GPBoost.}
+\[
+\mathcal L_{\rm FL}(\beta,\sigma,s^2)=\sum_g\Big[\log p(y_g\mid\umode_g)+\log\varphi(\umode_g;0,s^2)+\tfrac12\log(2\pi)-\tfrac12\log\Big(\frac{n_g\tau(1-\tau)}{\sigma^2}+\frac1{s^2}\Big)\Big].
+\]
+Since $\log p(y_g\mid u)=n_g\log\{\tau(1-\tau)/\sigma\}-S_g(u)/\sigma$ and $\umode_g$ minimizes $S_g(u)/\sigma+u^2/(2s^2)$,
+\[
+\log p(y_g\mid\umode_g)+\log\varphi(\umode_g;0,s^2)=n_g\log\frac{\tau(1-\tau)}{\sigma}-\frac12\log(2\pi s^2)-\frac1\sigma\min_u\Big\{S_g(u)+\frac\lambda2u^2\Big\}.
+\]
+The minima separate across groups and sum to $\min_uQ_\lambda(\beta,u)$; the other terms depend only on $(\sigma,s^2,n_g)$. The h-likelihood $\log p(y\mid u)+\log\varphi(u;0,s^2)$ is maximized jointly in $(\beta,u)$ at the same point, and the embedding model minimizes $Q_\lambda$ by definition. For one residual $r$, \cref{lem:median} gives the median of $\{r,\mu_0,\mu_1\}=\{r,\tau h,-(1-\tau)h\}$.
+\end{proof}
+
+\begin{remark}[Other designs and the TKC curvature]
+For a general random-effects design $Zb$ with $b\sim\N(0,\Sigma)$ the same argument gives the curvature term $\log\det\{\tau(1-\tau)\sigma^{-2}Z^\top Z+\Sigma^{-1}\}$, which depends neither on the residuals nor on $\beta$, and the penalty becomes $\frac\sigma2b^\top\Sigma^{-1}b$. The TKC variant \citep{todo_tkc} replaces $\tau(1-\tau)/\sigma^2$ by a curvature estimated at the mode; its prediction is still the joint mode, so \cref{prop:mode-full} applies to it unchanged.
+\end{remark}
+
+\begin{remark}[$\tau n$ an integer]
+If $\tau n=k$ is an integer, for instance the median with $n$ even, $S$ is constant on $(r_{(k)},r_{(k+1)})$ and has slopes of absolute value at least one outside it. As $\sigma\to0$ the posterior concentrates on that interval with density proportional to the prior, so $M(\sigma)=\E[U\mid r_{(k)}<U<r_{(k+1)}]+O(\sigma)$ with $U\sim\N(0,s^2)$, and the mode, the median of \cref{lem:median} with $\mu_k=0$, tends to the point of $[r_{(k)},r_{(k+1)}]$ closest to zero. The predictor still depends on the group only through two order statistics.
+\end{remark}
+
+\subsection{The marginal-likelihood scale}\label{app:scale}
+
+\begin{lemma}[Entropy bound]\label{lem:entropy}
+Let $V:\R^q\to\R$ be convex with $\int e^{-V}<\infty$, and let $X$ have density proportional to $e^{-V}$. Then $\E V(X)\le\min V+q$.
+\end{lemma}
+
+\begin{proof}
+This is the bound $h(X)\le-\log\|f\|_\infty+q$ on the differential entropy of a log-concave density $f$ \citep{bobkov2011entropy}, written for $f\propto e^{-V}$. For $q=1$ a direct argument: the sublevel sets of $V$ are intervals whose length $L(w)=\Leb\{V\le\min V+w\}$ is concave in $w\ge0$, so $dL=L(0)\delta_0+\lambda(w)\,dw$ with $\lambda\ge0$ nonincreasing; $W=V(X)-\min V$ has law proportional to $e^{-w}dL(w)$, and integrating $(w-1)e^{-w}=-\frac{d}{dw}(we^{-w})$ by parts against $dL$ gives $\E W-1\propto-L(0)+\int_0^\infty we^{-w}\,d\lambda(w)\le0$.
+\end{proof}
+
+\begin{lemma}[Bounds on the posterior]\label{lem:post-bounds}
+For all $r\in\R^n$ and $\sigma,s^2>0$: (i) $\min(0,r_{(1)})\le\umode\le\max(0,r_{(n)})$; (ii) $\Eg|u-\umode|^q\le s^q\E|Z|^q$ for $q>0$ and $Z\sim\N(0,1)$, so $|M-\umode|\le s\sqrt{2/\pi}$, $|M|\le\max_i|r_i|+s$, $\Varg(u)\le s^2$ and $\Eg u^4\le8\max_ir_i^4+24s^4$; (iii) the posterior density is at most $e^{c_0}n/(2\sigma)$ with $c_0=1+\sigma^2/(2n^2s^2)$; (iv) $\Eg S(u)\le S(0)+\sigma$ and $\Varg(S(u))\le n^2s^2$.
+\end{lemma}
+
+\begin{proof}
+(i) For $u>\max(0,r_{(n)})$, $V'(u)=(1-\tau)n/\sigma+u/s^2>0$, and for $u<\min(0,r_{(1)})$, $V'(u)=-\tau n/\sigma+u/s^2<0$. (ii) $W(u)=V(u)-(u-\umode)^2/(2s^2)$ is convex with $0\in\partial W(\umode)$, so $e^{-W}$ is nonincreasing on $[\umode,\infty)$ and nondecreasing on $(-\infty,\umode]$, and the posterior is proportional to $e^{-W(u)}e^{-(u-\umode)^2/(2s^2)}$. On $[\umode,\infty)$, $(u-\umode)^q$ is nondecreasing and $e^{-W}$ nonincreasing, so by Chebyshev's association inequality the conditional moment given $u>\umode$ is at most that of $\umode+s|Z|$; the same holds on the other side, and averaging gives (ii); the fourth moment uses $\Eg u^4\le8\umode^4+8\Eg(u-\umode)^4$. (iii) Since $0\in\partial V(\umode)$ and the slope of $S/\sigma$ grows by $n/\sigma$ in total, $V(u)-V(\umode)\le n|u-\umode|/\sigma+(u-\umode)^2/(2s^2)\le c_0$ for $|u-\umode|\le\sigma/n$; hence $1\ge(2\sigma/n)\pi(\umode)e^{-c_0}$, and the density is maximal at $\umode$. (iv) \cref{lem:entropy} gives $\Eg V\le V(0)+1=S(0)/\sigma+1$, hence $\Eg S\le S(0)+\sigma$; $S$ is $n$-Lipschitz, so $\Varg(S)\le\Eg(S(u)-S(\Eg u))^2\le n^2\Varg(u)\le n^2s^2$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:scale}]
+(a) By \cref{lem:scores}(i), setting the derivatives of $\sum_g\ell_g$ in $\log\sigma$ and $\log s^2$ to zero gives $N\hat\sigma=\sum_g\Eg[S_g]$ and $G\hat s^2=\sum_g\Eg[u^2]$. No stationarity in $\beta$ is used.
+
+(b) The posterior of group $g$ is proportional to $e^{-V_g}$ with $V_g(u)=S_g(u)/\hat\sigma+u^2/(2\hat s^2)$ convex, so \cref{lem:entropy} gives $\Eg V_g\le V_g(\nu_g)+1$ for every $\nu_g\in\R$:
+\[
+\Eg[S_g]+\frac{\hat\sigma}{2\hat s^2}\Eg[u^2]\le S_g(\nu_g)+\frac{\hat\sigma}{2\hat s^2}\nu_g^2+\hat\sigma.
+\]
+Summing over $g$ and using (a), $N\hat\sigma+\frac G2\hat\sigma\le\sum_gS_g(\nu_g)+\frac{\hat\sigma}{2\hat s^2}\sum_g\nu_g^2+G\hat\sigma$; collecting the terms in $\hat\sigma$ and dividing by $N$ gives the bound. With $\nu=0$, $\kappa(0)=1-G/(2N)\ge1/2$ because $G\le N$, and $S_g(0)=\sum_i\rhot(r_{gi})$. With $\nu_g=m_g^+$ every residual of group $g$ is at most $\nu_g$, so $S_g(\nu_g)=(1-\tau)\sum_i(m_g^+-r_{gi})$.
+
+(c) For $\tau>1-1/n$, $k=n$, $\ap=n(1-\tau)$ and $\am=1-n(1-\tau)$. Let $q(u)=e^{-\{S(u)-S(r_{(n)})\}/\sigma}\varphi(u;0,s^2)$ be the unnormalized posterior and $\bar\varphi$ a bound on $\varphi(\cdot;0,s^2)$ along the sequence, finite because $s^2\to s_\infty^2>0$. For $u>r_{(n)}$, $q(u)=e^{-\ap(u-r_{(n)})/\sigma}\varphi(u;0,s^2)$. For $u<r_{(n)}$, convexity of $S$ gives $q(u)\le\bar\varphi e^{-\am(r_{(n)}-u)/\sigma}$, so the mass of $q$ to the left of $r_{(n)}$ is at most $\bar\varphi\sigma/\am$ and its first moment of $|u-r_{(n)}|$ at most $\bar\varphi(\sigma/\am)^2$; both vanish.
+If $\zeta>0$, then $\ap/\sigma\to n/\zeta$. To the right of $r_{(n)}$, $q$ converges pointwise to $e^{-(n/\zeta)(u-r_{(n)})}\varphi(u;0,s_\infty^2)$ and is dominated by a Gaussian envelope with all moments, because $s^2$ stays in a compact subset of $(0,\infty)$. By dominated convergence, the right mass and first moment converge, and $M=\int uq/\int q$ converges to the mean of the law with density proportional to $e^{-nu/\zeta}\varphi(u;0,s_\infty^2)\ind\{u>r_{(n)}\}$, which is the law of $U\sim\N(-s_\infty^2n/\zeta,s_\infty^2)$ given $U>r_{(n)}$.
+If $\zeta=0$, then $\Lambda=\ap/\sigma\to\infty$. The right mass $m_R$ satisfies $\Lambda m_R\to\varphi(r_{(n)};0,s_\infty^2)>0$ and $\int_{u>r_{(n)}}(u-r_{(n)})q\le\bar\varphi/\Lambda^2$. Dividing the first moments of $|u-r_{(n)}|$ on both sides by $m_R$ gives $|M-r_{(n)}|=O(1/\Lambda)+O(\sigma^2\Lambda)=O(1/\Lambda)+O(\sigma\ap)\to0$.
+\end{proof}
+
+\begin{corollary}[The EB mean at extreme levels]\label{cor:chain}
+Fix the residuals of all groups. For $\tau$ near one let $(\hat\sigma_\tau,\hat s^2_\tau)$ be interior stationary points as in \cref{thm:scale}, with $\hat s^2_\tau\to s_\infty^2\in(0,\infty)$ and $\kappa_\tau(m^+)\ge\kappa_0>0$, where $\kappa_\tau$ uses $\hat s^2_\tau$. Then $\hat\sigma_\tau\le(1-\tau)\bar D^+/\kappa_0$ with $\bar D^+=N^{-1}\sum_{g,i}(m_g^+-r_{gi})$, and along every sequence $\tau_j\uparrow1$ with $\hat\sigma_{\tau_j}/(1-\tau_j)\to\zeta$ (such sequences exist) the EB posterior mean of every group converges to $T_\zeta(r_{g(n_g)})$.
+\end{corollary}
+
+\begin{proof}
+The first claim is \cref{thm:scale}(b). It bounds $\hat\sigma_\tau/(1-\tau)$, so convergent subsequences exist, and along them \cref{thm:scale}(c) applies to each group, because $\hat\sigma_\tau\to0$ and $\hat s^2_\tau\to s^2_\infty$.
+\end{proof}
+
+\begin{proposition}[Locking as $\sigma\to0$]\label{prop:locking}
+For one group with distinct residuals, $\tau n\notin\Z$ and fixed $s^2$, as $\sigma\to0$,
+\[
+M(\sigma)=r_{(k)}+\sigma\Big(\frac1{\ap}-\frac1{\am}\Big)-\sigma^2\frac{r_{(k)}}{s^2}\Big(\frac1{(\am)^2}+\frac1{(\ap)^2}\Big)+O(\sigma^3).
+\]
+\end{proposition}
+
+\begin{proof}
+$\am$ and $\ap$ are the slopes of $S$ just left and right of $r_{(k)}$ in absolute value, with $\am+\ap=1$. Let $\epsilon_0>0$ be the smaller of the two gaps next to $r_{(k)}$. Since $S(u)-S(r_{(k)})\ge\min(\am,\ap)|u-r_{(k)}|$, the posterior mass outside $I=(r_{(k)}-\epsilon_0,r_{(k)}+\epsilon_0)$ and its contribution to $M$ are exponentially small in $1/\sigma$. On $I$, put $u=r_{(k)}+\sigma w$: the density of $w$ is proportional to $p_0(w)\exp\{-\varepsilon w-\sigma^2w^2/(2s^2)\}$ on $(-\epsilon_0/\sigma,\epsilon_0/\sigma)$, with $\varepsilon=\sigma r_{(k)}/s^2$ and $p_0(w)\propto e^{\am w}\ind\{w<0\}+e^{-\ap w}\ind\{w>0\}$, an asymmetric Laplace density. Under $p_0$, $\Prob(w>0)=\am$, so
+\[
+\E_0w=\frac{\am}{\ap}-\frac{\ap}{\am}=\frac1{\ap}-\frac1{\am},\qquad\Var_0w=\frac1{(\am)^2}+\frac1{(\ap)^2}.
+\]
+Expanding the tilt, $\E w=\E_0w-\varepsilon\Var_0w+O(\sigma^2)$, and $M=r_{(k)}+\sigma\E w$ gives the expansion; truncating $p_0$ to the interval costs exponentially small terms.
+\end{proof}
+
+\begin{proposition}[Risk of the locked predictor]\label{prop:lock-risk}
+Let all groups have size $n$ with $\tau n\notin\Z$, and let the residuals at the true coefficients be $r_{gi}=v_g+e_{gi}$, with $v_g$ i.i.d., $e_{gi}$ i.i.d.\ with a continuous distribution, independent of the $v_g$, and finite first moments. Let $\Rsk(\sigma)$ be the excess pinball risk of the posterior-mean predictor with scale $\sigma$ and the best common offset, $\Rsk_{\rm lock}$ that of $r_{g(k)}$ with its best offset, and $\Rsk_{\rm pool}$ that of the best predictor that ignores the groups. Then $\Rsk(\sigma)\to\Rsk_{\rm lock}$ as $\sigma\to0$, and if $\Rsk_{\rm lock}>\Rsk_{\rm pool}$ there is $\sigma_0>0$ with $\Rsk(\sigma)>\Rsk_{\rm pool}$ for all $\sigma<\sigma_0$.
+\end{proposition}
+
+\begin{proof}
+Write $q_e=F_e^{-1}(\tau)$ and let $\Delta_e(\varepsilon)=\int_0^\varepsilon\{F_e(q_e+t)-\tau\}dt\ge0$ be the excess pinball risk of a prediction error $\varepsilon$ (\cref{lem:pinball}). Then $\Rsk(\sigma)=\inf_c\E\Delta_e(M_g(\sigma)+c-v_g-q_e)$, $\Rsk_{\rm lock}=\inf_c\E\Delta_e(c+e_{(k:n)})$ and $\Rsk_{\rm pool}=\inf_c\E\Delta_e(c-v)$. The residuals of a group are distinct almost surely, so $M_g(\sigma)\to r_{g(k)}=v_g+e_{g(k)}$ by \cref{prop:locking}. Since $0\le\Delta_e(\varepsilon)\le\ct|\varepsilon|$ and $|M_g(\sigma)|\le\max_i|r_{gi}|+s$ (\cref{lem:post-bounds}), the integrand is dominated by $C(1+|c|+|v_g|+\max_i|e_{gi}|)$, and dominated convergence gives pointwise convergence in $c$ of convex functions, hence uniform convergence on compacts. As $\Delta_e(\varepsilon)/|\varepsilon|$ tends to $1-\tau$ and $\tau$ at $\pm\infty$ and $\E|M_g(\sigma)|$ is bounded uniformly in $\sigma$, the minimizers in $c$ stay in a fixed compact, so $\inf_c\Rsk(\sigma,c)\to\Rsk_{\rm lock}$, with $q_e$ absorbed in $c$. The second claim follows.
+\end{proof}
+
+\subsection{Excess pinball risk}\label{app:pinball}
+
+\begin{proof}[Proof of \cref{lem:pinball}]
+Knight's identity \citep{knight1998limiting}, $\rhot(z-\varepsilon)-\rhot(z)=-\varepsilon\psit(z)+\int_0^\varepsilon\{\ind(z\le t)-\ind(z\le0)\}dt$, with $z=Y-q$ and $\E\psit(Y-q)=\tau-F(q)=0$, gives $\Delta(\varepsilon)=\int_0^\varepsilon\{F(q+t)-\tau\}dt$. The integrand has the sign of $t$, so $\Delta\ge0$, and $|F-\tau|\le\ct$ gives $\Delta(\varepsilon)\le\ct|\varepsilon|$. If the density is bounded by $\bar f$, then $|F(q+t)-\tau|\le\bar f|t|$ and $\Delta(\varepsilon)\le\frac12\bar f\varepsilon^2$; continuity of $f$ at $q$ gives the expansion.
+\end{proof}
+
+\subsection{Cross-fitting, coverage and risk}\label{app:crossfit}
+
+\begin{lemma}[Rank]\label{lem:rank}
+Let $S_0,S_1,\dots,S_K$ be exchangeable real random variables, $j=\lceil\tau(K+1)\rceil$, and $S_{(j)}$ the $j$-th smallest of $S_1,\dots,S_K$, with $S_{(j)}=+\infty$ if $j>K$. Then $\Prob(S_0\le S_{(j)})\ge\tau$, and if ties have probability zero, $\Prob(S_0\le S_{(j)})\le\tau+1/(K+1)$.
+\end{lemma}
+
+\begin{proof}
+Without ties, $S_0\le S_{(j)}$ if and only if the rank of $S_0$ among $S_0,\dots,S_K$ is at most $j$; by exchangeability this rank is uniform on $\{1,\dots,K+1\}$, so the probability is $j/(K+1)\in[\tau,\tau+1/(K+1))$. Ties only make the event more likely \citep{lei2018distribution,romano2019conformalized}.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:coverage}]
+Condition on the sizes and folds of all groups and on the data $D_{-v}$ of the groups outside $\F_v$. Then $\hat\theta^\mv$, $\hat c^\mv$ and the learned fixed part are fixed, and so is the score map
+\[
+\Psi(z_1,\dots,z_m;z_0)=\big(y_0-\hat f(x_0)\big)-M\big((y_i-\hat f(x_i))_{i\le m};\hat c\hat\sigma,\hat s^2\big),\qquad z_i=(x_i,y_i),
+\]
+where $\hat f(x)=x^\top\hat\beta$ plus the learned part, if any. Let $g^\ast$ be the group of the test observation. By \cref{ass:exch}(ii)--(iii), the $(m+1)$-tuple formed by the $m$ training observations of $g^\ast$ and the test observation $z_0$ is distributed as the first $m+1$ terms of $Q$, because the test observations are a subset of the group's exchangeable observations chosen independently of their values. For each group $g\in\F_v$ with at least $m+1$ training observations, the $m+1$ drawn observations, with the held-out one in the role of $z_0$, have the same law for the same reason. These tuples are independent across groups by \cref{ass:exch}(i) and independent of $D_{-v}$; $g^\ast$ is not among the calibration groups because it has only $m$ training observations. Hence the test score $S_0=\Psi(\cdot;z_0)$ and the calibration scores $e^{(m)}_g$ are i.i.d.\ given the conditioning, and $y_0\le\hat q(x_0)$ if and only if $S_0\le\delta^{(v)}_m$, the $\lceil\tau(G^{(v)}_m+1)\rceil$-th smallest score. \Cref{lem:rank} gives both bounds conditionally on $D_{-v}$, and integrating $D_{-v}$ out preserves them.
+\end{proof}
+
+\begin{proposition}[Honest leave-one-out]\label{prop:honest}
+Fix a fold $v$, a temperature $c$ and an offset $\delta$, and let
+\[
+\Rhat^{(v)}(c,\delta)=\frac{1}{N_2^{(v)}}\sum_{g\in\F_v:\,n_g\ge2}\ \sum_{i=1}^{n_g}\rhot\big(r_{gi}-\delta-M(r_{g,-i};c\hat\sigma,\hat s^2)\big),
+\]
+with all quantities computed with $\hat\theta^\mv$ and $N_2^{(v)}$ the number of observations of the groups of $\F_v$ with $n_g\ge2$. Under \cref{ass:exch}(i)--(ii),
+\[
+\E\big[\Rhat^{(v)}(c,\delta)\,\big|\,\text{sizes, folds},D_{-v}\big]=\sum_{m\ge1}\alpha^{(v)}_m\Rsk_m(c,\delta;\hat\theta^\mv),\qquad \alpha^{(v)}_m=\frac{(m+1)\,\#\{g\in\F_v:n_g=m+1\}}{N_2^{(v)}},
+\]
+where $\Rsk_m(c,\delta;\theta)$ is the expected pinball loss of the predictor with parameters $(\theta,c,\delta)$ for a new observation of a group with $m$ training observations.
+\end{proposition}
+
+\begin{proof}
+For a group with $n_g=m+1$, the pair formed by the other $m$ observations and observation $i$ has the law of the first $m$ terms of $Q$ and the $(m+1)$-th, independently of $D_{-v}$, and $M$ is symmetric in its arguments; so each of the $m+1$ terms has conditional expectation $\Rsk_m(c,\delta;\hat\theta^\mv)$. Summing and dividing by $N_2^{(v)}$, which is fixed given the sizes, gives the claim.
+\end{proof}
+
+\paragraph{Assumptions for the asymptotic risk.}
+\begin{enumerate}[(C1),leftmargin=*]
+\item \Cref{ass:exch} holds, the group sizes are i.i.d.\ with $n_g\le\bar n$, and $\Prob(n_g\ge2)>0$.
+\item Under $Q$, $\E|y|<\infty$ and $\E\|x\|<\infty$.
+\item For each $v$, $(\hat\beta,\log\hat\sigma,\log\hat s^2)^\mv$ lies in a compact set $\mathcal P$ with probability tending to one and converges in probability to $\theta^\ast$.
+\item $\gridC$ is finite; the offsets in \eqref{eq:loo} range over $[-\bar\delta,\bar\delta]$; for every $m\le\bar m+1$ and $c\in\gridC$, the law of the score of size $m$ under $(c,\theta^\ast)$ has a distribution function $F_m(\cdot;c,\theta^\ast)$ that is continuous and strictly increasing at its $\tau$-quantile $\delta^\ast_m(c)\in(-\bar\delta,\bar\delta)$.
+\end{enumerate}
+
+\begin{lemma}[Continuity and envelope]\label{lem:envelope}
+For a group, let $\Lambda_g(\theta,c,\delta)=\sum_{i\le n_g}\rhot\big(r_{gi}(\beta)-\delta-M(r_{g,-i}(\beta);c\sigma,s^2)\big)$. For every realization, $\Lambda_g$ is continuous on $\mathcal P\times\gridC\times[-\bar\delta,\bar\delta]$, and $\sup|\Lambda_g|\le CK_g$ with $K_g=1+\sum_{i\le n_g}(|y_{gi}|+\|x_{gi}\|)$ and $C$ depending only on $\bar n$, $\mathcal P$, $\gridC$ and $\bar\delta$.
+\end{lemma}
+
+\begin{proof}
+$M(r;\sigma,s^2)$ is the ratio of $\int ue^{-S(u)/\sigma}\varphi(u;0,s^2)\,du$ and $\int e^{-S(u)/\sigma}\varphi(u;0,s^2)\,du$; both integrands are jointly continuous in $(u,r,\sigma,s^2)$ and, for $(\sigma,s^2)$ in a compact subset of $(0,\infty)^2$, dominated by a fixed integrable function of $u$, because $e^{-S/\sigma}\le1$. Dominated convergence gives continuity of $M$, and composition with $\beta\mapsto r_{g,-i}(\beta)$ and $\rhot$ preserves it. For the envelope, $\rhot(z)\le|z|$ and $|M|\le\max_j|r_j|+s$ (\cref{lem:post-bounds}), so each of the at most $\bar n$ summands is at most $|y_{gi}|+\|x_{gi}\|\|\beta\|+\bar\delta+\max_j(|y_{gj}|+\|x_{gj}\|\|\beta\|)+s$.
+\end{proof}
+
+\begin{theorem}[Asymptotic risk]\label{thm:risk}
+Under (C1)--(C4), as $G\to\infty$ with $V$ and $\bar m$ fixed:
+\begin{enumerate}[(i),leftmargin=*]
+\item $\sup_{c\in\gridC}|\Rhat^\mv(c)-\Rsk(c)|\to0$ in probability, where $\Rsk(c)=\sum_m\alpha_m\min_{|\delta|\le\bar\delta}\Rsk_m(c,\delta;\theta^\ast)$ and $\alpha_m\propto(m+1)\Prob(n_g=m+1)$, with the sizes above $\bar m+1$ pooled; hence $\Prob\{\Rsk(\hat c^\mv)\le\min_{c\in\gridC}\Rsk(c)+\epsilon\}\to1$ for every $\epsilon>0$;
+\item for every $m\le\bar m$ with $\Prob(n_g\ge m+1)>0$, $\delta^{(v)}_m-\delta^\ast_m(\hat c^\mv)\to0$ in probability;
+\item consequently, for every $m\le\bar m$ the risk of TEB for groups with $m$ training observations converges in probability to $\Rsk_m(\hat c,\delta^\ast_m(\hat c);\theta^\ast)$, and the $\alpha$-weighted risk of TEB is asymptotically no larger than $\sum_m\alpha_m\min_\delta\Rsk_m(c',\delta;\theta^\ast)$ for every $c'\in\gridC$; with $c'=1$ this is empirical Bayes with its best size-specific offsets.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Fix $v$ and work with the groups outside $\F_v$, which are i.i.d. For a group with $n_g=m+1$, the pair formed by the other $m$ observations and observation $i$ has the law of the first $m$ and the $(m+1)$-th terms of $Q$, and $M$ is symmetric in the residuals, so $\E[\Lambda_g(\theta,c,\delta)\mid n_g=m+1]=(m+1)\Rsk_m(c,\delta;\theta)$. By \cref{lem:envelope} and the uniform law of large numbers for i.i.d.\ data \citep[Lemma~2.4]{newey1994large}, the average over groups of each size class of $\Lambda_g$ converges to its expectation uniformly on $\mathcal P\times\gridC\times[-\bar\delta,\bar\delta]$, and the expectation is continuous; plugging in $\hat\theta^\mv$, which converges by (C3), and using uniform continuity, each size class of \eqref{eq:loo} before minimization converges uniformly to $\alpha_m\Rsk_m(c,\delta;\theta^\ast)$. The minimum over $\delta$ of uniformly convergent functions converges uniformly in $c$, and summing over the finitely many classes gives (i). Risk consistency of the minimizer over the finite grid follows as in \citet[Thm.~2.1]{newey1994large}.
+(ii) Given the sizes, folds and $D_{-v}$, the scores $e^{(m)}_g$ are i.i.d.\ with distribution function $F_m(\cdot;\hat c,\hat\theta^\mv)$ (proof of \cref{thm:coverage}), and $G^{(v)}_m\to\infty$ in probability. By the Glivenko--Cantelli theorem the order statistic of rank $\lceil\tau(G^{(v)}_m+1)\rceil$ is within $o_p(1)$, in the sense of distribution functions, of the $\tau$-quantile of $F_m(\cdot;\hat c,\hat\theta^\mv)$. By continuity of $M$ in $\theta$ (\cref{lem:envelope}) and dominated convergence, $F_m(\cdot;c,\hat\theta^\mv)\to F_m(\cdot;c,\theta^\ast)$ at every point for each $c$ in the finite grid, and the quantiles converge by the strict monotonicity in (C4).
+(iii) $\Rsk_m(c,\delta;\theta)$ is $\ct$-Lipschitz in $\delta$ and continuous in $\theta$; combine (i) and (ii).
+\end{proof}
+
+\begin{remark}[Scope and variants]\label{rem:scope}
+\Cref{thm:coverage} is exact, conditional on the sizes and free of any model; \cref{thm:risk} is asymptotic, relative to the grid and to the weights $\alpha_m$, which are those of training groups with one observation removed. The variants below keep \cref{thm:coverage} as stated or say what changes. \emph{Exact size:} calibrating with the groups of $\F_v$ that have exactly $m+1$ training observations requires only that these groups and the test groups with $m$ training observations share the law of $m+1$ observations. \emph{Several draws per group:} averaging the scores of several random subsets of the same group breaks the i.i.d.\ structure; we keep one draw. \emph{Pooling scores across folds} (cross-conformal) uses scores computed with different $\hat\theta^{(-v)}$; at best it gives guarantees of the weaker CV+ type \citep{barber2021predictive}, which we do not claim here. \emph{Sizes above $\bar m$} share one offset computed from the honest leave-one-out residuals of the groups of $\F_v$ with more than $\bar m+1$ observations; \cref{thm:risk} covers it, \cref{thm:coverage} does not.
+\end{remark}
+
+\subsection{Learned fixed parts}\label{app:learned}
+
+\begin{lemma}[Monotonicity and Lipschitz continuity]\label{lem:lipschitz}
+For every $\tau\in(0,1)$ and $\sigma,s^2>0$, the posterior mean $M(r)$ and the posterior mode are nondecreasing in each residual, and $|M(r)-M(r')|\le\|r-r'\|_\infty$ for all $r,r'\in\R^n$, and likewise for the mode. In particular $0\le\sum_i\partial M/\partial r_i\le1$.
+\end{lemma}
+
+\begin{proof}
+The posterior density of $u$ given $r$ is proportional to $\exp\{-\sum_i\rhot(r_i-u)/\sigma-u^2/(2s^2)\}$. For $r'\ge r$ componentwise, the ratio of the posteriors given $r'$ and $r$ is proportional to $\exp\{\sum_i[\rhot(r_i-u)-\rhot(r_i'-u)]/\sigma\}$, and each bracket is nondecreasing in $u$ because its derivative $\psit(r_i'-u)-\psit(r_i-u)$ is nonnegative. The posterior given $r'$ therefore dominates the one given $r$ in the likelihood-ratio order, so $M(r')\ge M(r)$. For $a\ge0$, the substitution $v=u-a$ shows that the posterior of $u-a$ given $r+a\ind$ is the posterior of $v$ given $r$ under the prior $\N(-a,s^2)$, which is smaller in the likelihood-ratio order than $\N(0,s^2)$; so $M(r+a\ind)-a\le M(r)$. If $\|r'-r\|_\infty\le\varepsilon$, then $r-\varepsilon\ind\le r'\le r+\varepsilon\ind$, and the two facts give $M(r)-\varepsilon\le M(r')\le M(r)+\varepsilon$. The mode is the median of the $2n+1$ numbers of \cref{lem:median}, of which only the $r_i$ depend on $r$, and a median of finitely many numbers is nondecreasing in each of them and $1$-Lipschitz in the sup norm.
+\end{proof}
+
+Let $f$ be a function of the covariates and let the predictor of \cref{def:teb} use the offset $f$: residuals $r^f_{gi}=y_{gi}-f(x_{gi})-x_{gi}^\top\beta$ and prediction $\hat q^f(x)=f(x)+x^\top\beta+M(r^f_g;c\sigma,s^2)+\delta$. Let $\Rhat^f$ be the leave-one-out criterion computed from these residuals. A learned $\hat f$ is compared with a fixed reference $f$, for instance the population limit of the learner.
+
+\begin{theorem}[Black-box fixed part]\label{thm:blackbox}
+Let $\Delta=\hat f-f$ and $\varepsilon_g=\max_{i\le n_g}|\Delta(x_{gi})|$, and hold $(\beta,\sigma,s^2,c,\delta)$ fixed.
+\begin{enumerate}[(a),leftmargin=*]
+\item For a covariate $x$ in group $g$, $|\hat q^{\hat f}(x)-\hat q^f(x)|\le|\Delta(x)|+\varepsilon_g$, and the pinball losses of the two predictions differ by at most $\ct(|\Delta(x)|+\varepsilon_g)$.
+\item $|\Rhat^{\hat f}-\Rhat^f|\le2\ct\bar\varepsilon$ with $\bar\varepsilon=N_2^{-1}\sum_{g:n_g\ge2}n_g\varepsilon_g$, uniformly over $(\beta,\sigma,s^2,c,\delta)$. Over any set $\Theta$ of these parameters, the minimizer $\hat\vartheta$ of $\Rhat^{\hat f}$ satisfies $\Rhat^f(\hat\vartheta)\le\inf_\Theta\Rhat^f+4\ct\bar\varepsilon$.
+\item If the covariates have a common marginal distribution $P_X$, $n_g\le\bar n$, and $\hat f$ is cross-fitted by groups---its value at every training and test row of a group in fold $v$ is the prediction of a model $\hat f^{(-v)}$ trained without that fold---then $\E\bar\varepsilon\le\bar n\max_v\E\|\hat f^{(-v)}-f\|_{L^1(P_X)}$ and $\E(|\Delta(x_0)|+\varepsilon_g)\le(\bar n+1)\max_v\E\|\hat f^{(-v)}-f\|_{L^1(P_X)}$ for a test row $x_0$ of group $g$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) The residuals with $\hat f$ and with $f$ differ by $-\Delta(x_{gi})$, so by \cref{lem:lipschitz} the two values of $M$ differ by at most $\varepsilon_g$, and the offsets by $|\Delta(x)|$; $\rhot$ is $\ct$-Lipschitz. (b) A leave-one-out residual changes by at most $|\Delta(x_{gi})|+\max_{j\neq i}|\Delta(x_{gj})|\le2\varepsilon_g$, again by \cref{lem:lipschitz}; averaging $\ct$ times this over the $N_2$ terms gives the bound, which does not depend on the parameters. Then $\Rhat^f(\hat\vartheta)\le\Rhat^{\hat f}(\hat\vartheta)+2\ct\bar\varepsilon\le\Rhat^{\hat f}(\vartheta)+2\ct\bar\varepsilon\le\Rhat^f(\vartheta)+4\ct\bar\varepsilon$ for every $\vartheta\in\Theta$. (c) $\varepsilon_g\le\sum_i|\Delta(x_{gi})|$, and under cross-fitting by groups $x_{gi}$ is independent of the model $\hat f^{(-v)}$ that predicts it, so $\E|\Delta(x_{gi})|=\E\|\hat f^{(-v)}-f\|_{L^1(P_X)}$. The same holds for the test row, which is predicted by the same fold model.
+\end{proof}
+
+\begin{remark}[Why the folds must be groups, and nesting]\label{rem:nested}
+Part (c) is where cross-fitting by groups is used. If the folds were rows, the model that predicts $x_{gi}$ would have been trained on other rows of group $g$; a learner that can identify the group from the covariates then absorbs part of $u_g$, $\Delta(x_{gi})$ is not an out-of-sample error and need not vanish, and the response left out by \eqref{eq:loo} enters the offsets of the other rows of its group. This is the group analogue of cross-fitting in double machine learning \citep{chernozhukov2018double}. For \cref{thm:coverage}, everything used for fold $v$ must also be a function of the other folds only. When the learned prediction enters the fit of $\hat\theta^\mv$ (as a covariate with an estimated coefficient), its values on the rows of the other folds must therefore come from models that never saw fold $v$: within the other folds, each fold $w\neq v$ is predicted by a model trained on the folds other than $v$ and $w$, and the rows of $\F_v$ are predicted by a model trained on all other folds (or by the average of the inner models). This costs $V(V-1)$ inner fits, and (a)--(c) hold for each fold with $\gamma\Delta$ in place of $\Delta$ when the learned part enters with a fixed coefficient $\gamma$.
+\end{remark}
+
+\subsection{Random coefficients}\label{app:rc}
+
+Let $u_g\in\R^q$ with prior $\N(0,\Sigma)$, $\Sigma\succ0$, and location $x_{gi}^\top\beta+z_{gi}^\top u_g$, and write $S_g(u)=\sum_i\rhot(r_{gi}-z_{gi}^\top u)$, a convex piecewise-linear function whose set of minimizers $U_g^\ast$ (the within-group quantile regressions of the residuals on $z_{gi}$) is a nonempty polyhedron. The posterior mode minimizes $S_g(u)+\frac\sigma2u^\top\Sigma^{-1}u$.
+
+\begin{proposition}[Mode locking with random coefficients]\label{prop:rc-mode}
+There is $\bar\sigma_g>0$, depending on $(r_g,Z_g,\Sigma,\tau)$, such that for every $\sigma\in(0,\bar\sigma_g)$ the posterior mode of $u_g$ is $\umode_g=\argmin_{u\in U_g^\ast}u^\top\Sigma^{-1}u$. In particular, if $n_g\le q$ and $Z_g$ has full row rank, the mode interpolates all $n_g$ observations; if $n_g>q$ and the within-group quantile regression has a unique solution, the mode is that solution and fits at least $q$ observations exactly. If $n_g\le q$, $\bar\sigma_g=\min_ic_i/|\lambda_i|$ with $\lambda=(Z_g\Sigma Z_g^\top)^{-1}r_g$, $c_i=\tau$ if $\lambda_i>0$ and $c_i=1-\tau$ otherwise.
+\end{proposition}
+
+\begin{proof}
+This is the exact regularization of linear programs \citep{mangasarian1979nonlinear}, via weak sharp minima \citep{burke1993weak}: a polyhedral convex function satisfies $S_g(u)-\min S_g\ge\gamma\,{\rm dist}(u,U_g^\ast)$ for some $\gamma>0$, so for small $\sigma$ the quadratic term cannot pull the minimizer of $S_g+\frac\sigma2u^\top\Sigma^{-1}u$ off $U_g^\ast$, where it minimizes $u^\top\Sigma^{-1}u$. A quantile regression with $q$ zero residuals exists \citep{koenker1978regression}. For $n_g\le q$, all residuals vanish at the interpolant $\umode_g=\Sigma Z_g^\top\lambda$, and the optimality condition $\sigma\Sigma^{-1}\umode_g=Z_g^\top w$ with $w\in[\tau-1,\tau]^{n_g}$ reads $w=\sigma\lambda$, which gives $\bar\sigma_g$.
+\end{proof}
+
+\begin{proposition}[EB scale with random coefficients]\label{prop:rc-scale}
+Fix $\beta$ and let $(\hat\sigma,\hat\Sigma)$ be an interior stationary point of $\sum_g\log L_g$ over $\sigma>0$ and $\Sigma\succ0$. Then $\hat\sigma=N^{-1}\sum_g\Eg[S_g(u)]$, $\hat\Sigma=G^{-1}\sum_g\Eg[uu^\top]$, and for every $(\nu_g)\subset\R^q$, $\hat\sigma\kappa_q(\nu)\le N^{-1}\sum_gS_g(\nu_g)$ with $\kappa_q(\nu)=1-\frac{Gq}{2N}\big(1+\frac{1}{Gq}\sum_g\nu_g^\top\hat\Sigma^{-1}\nu_g\big)$. With $\nu_g\in U_g^\ast$, the EB scale is at most the mean check loss of the unpooled within-group fits, to which groups with $n_g\le q$ contribute zero.
+\end{proposition}
+
+\begin{proof}
+The stationarity conditions follow as in \cref{lem:scores}. The posterior is proportional to $e^{-V_g}$ with $V_g(u)=S_g(u)/\hat\sigma+u^\top\hat\Sigma^{-1}u/2$ convex, so \cref{lem:entropy} gives $\Eg V_g\le V_g(\nu_g)+q$; multiplying by $\hat\sigma$, summing over $g$ and using $\sum_g\Eg[u^\top\hat\Sigma^{-1}u]={\rm tr}(\hat\Sigma^{-1}G\hat\Sigma)=Gq$ gives the bound.
+\end{proof}
+
+For $q=1$ these are \cref{prop:mode-full} and \cref{thm:scale}(b). Random slopes make the collapse of the scale worse: each group needs $q$ observations before its unpooled fit has any check loss.
+
+\subsection{Numerical details}\label{app:numerics}
+The sum in \eqref{eq:marginal} is computed in log space with a log-sum-exp over $k$, because $\mu_k^2/(2s^2)=s^2(n\tau-k)^2/(2\sigma^2)$ grows as $\sigma$ decreases. The difference of normal probabilities is computed from upper-tail probabilities when both arguments are positive; computed directly it cancels to zero in double precision. After sorting the residuals, the intercepts $S^0_k$ and the weights follow from cumulative sums, so one group costs $O(n\log n)$. A fit is rejected when it is not finite, when $\sigma$ falls below $10^{-6}$ times the scale of the pooled fit, or when the log-likelihood exceeds its upper bound $N\log\{\tau(1-\tau)/\sigma\}$; a multistart then uses the other starts. We use the grid $\gridC=\{2^{k/2}:k=-4,\dots,14\}$, from $0.25$ to $128$, with ties broken toward the smallest $c$. \todo{state $V$ and $\bar m$ used in \cref{sec:experiments}; suggested default $V=5$ and $\bar m$ the largest size with at least 100 calibration groups per fold.}
+
+\section{Experiments to regenerate}\label{app:experiments}
+\todo{This appendix will hold the full tables. Planned content, in the order of the questions of \cref{sec:experiments}:}
+\begin{enumerate}[leftmargin=*]
+\item Simulation: excess pinball loss and coverage by group size for every method, design and level (replaces Tables 5--6 and Figures 2 and 4 of v0.3), plus the design with informative group sizes.
+\item Real data: pinball loss at all levels, linear and learned fixed parts, with bootstrap intervals over groups (replaces Tables 2, 3, 9, 10 and 12).
+\item Coverage error by size for every method, before recalibration, with a global shift, and with size-specific shifts.
+\item Ablations: exact mode with tuned $\lambda$ and offset versus exact mean with tuned $c$ and offset; global versus size offsets; number of folds $V$; posterior predictive quantile (replaces Tables 13--14).
+\item Diagnostics of \cref{thm:scale}: $\kappa(m^+)$, both bounds of part (b), and the share of groups whose EB mean is within a tolerance of $T_\zeta(r_{g(n_g)})$ (replaces Table 11).
+\item Datasets used during development, reported separately, as in v0.3 (radon, High School and Beyond, Chem97, New York flights).
+\item Computing times (replaces Table 4).
+\end{enumerate}
+
+\end{document}
