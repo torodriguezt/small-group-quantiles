@@ -234,3 +234,53 @@ Comprobación con la tarea de **pronóstico** (la consulta es la fila más recie
 
 Para repetirlo con tres semillas y todas las cajas negras: `PY=.venv/bin/python WORKERS=8 bash run_v06.sh real
 blackbox tables` (ver `docs/V06.md`).
+
+## 2026-12-01 — dos comparadores más, dos diseños de simulación y exportación para el manuscrito
+
+Escrito en el portátil de escritura (macOS, Python 3.9, gpboost 1.8.0), sin tocar los resultados de la corrida.
+
+### Código nuevo o cambiado
+
+| Archivo | Qué se añadió |
+|---|---|
+| `teb/rules_extra.py` | `blp_ald`, `ald_moments`, `add_lqmm`: el predictor de efectos del paquete lqmm (mejor predictor lineal bajo errores de Laplace asimétricos, con las escalas de la verosimilitud marginal exacta). Método `LQMM` |
+| `teb/blackbox.py`, `GPBoostTrees` | Valores por defecto regularizados (árboles de profundidad 3, paso 0.01, 300 rondas) y rejilla de ajuste `GPBtree-FL`. Antes nunca se había ejecutado |
+| `experiments/run_blackbox.py` | `GPBtree-FL` entra en `--tune` (tres líneas). Ningún otro modelo cambia |
+| `experiments/run_addon.py` (nuevo) | Corrida aparte: `LQMM` y `GPBtree-FL` sobre los mismos episodios, ajustando por fold solo lo que necesitan |
+| `experiments/merge_addon.py` (nuevo) | Une esas columnas a copias de los resultados (`results/*_v06_plus`) tras comprobar los controles |
+| `experiments/export_extra.py` (nuevo) | `docs/tablas_paper_extra.json`: cobertura en tamaño natural, cruce, ancho de banda y qué backbone se eligió |
+| `experiments/designs.py` | Diseños `skew_effects` y `small_var`, al final de `DESIGNS` (las semillas de los otros no cambian) |
+| `experiments/run_sim_v06.py` | La simulación puntúa además `LQMM` |
+| `experiments/aggregate_v06.py` | `LQMM` en el orden de las tablas |
+| `run_addon.sh` (nuevo) | Etapas `real blackbox merge tables export` |
+| `README.md` | Se quitó la sección de historia; la etiqueta local `em-inla-final` se borró (su commit, `6c6a719`, sigue en el historial) |
+
+### Qué se ejecutó
+
+- `blp_ald`: media y varianza del error comprobadas por simulación; pendiente e intercepto iguales a los de una
+  regresión del efecto sobre la media del soporte (0.036 y 0.273 contra 0.036 y 0.272).
+- `run_addon.py real --smoke` y `run_real_v06.py --smoke` en Wages, y `merge_addon.py`: los controles (pooled, BLUP,
+  OS, MODE_EB, EB) coinciden a 1e-8, así que los episodios y los ajustes son los mismos.
+- `run_addon.py blackbox --smoke` y `run_blackbox_v06.py --smoke --models lightgbm` en Wages, fusión, y después
+  `aggregate_v06.py --ref FAM1_BB` y `export_csv.py` sobre las carpetas fusionadas: las dos columnas nuevas llegan
+  al CSV con sus intervalos pareados contra `FAM1_BB`.
+- `export_extra.py` sobre los episodios de la semilla 0 (`results/diag/bb`): reproduce la tabla de diagnósticos
+  del manuscrito.
+- Diseños nuevos: cobertura del cuantil verdadero 0.949 al nivel 0.95; los demás diseños dan los mismos datos que
+  antes para una misma semilla.
+
+### GPBoost con árboles: hay que ajustarlo
+
+En 2.000 grupos de Wages (nivel 0.9, pérdida tras un desplazamiento común, relativa a la regresión agrupada):
+GPBoost lineal −11.9 %; árboles de profundidad 6 con paso 0.05: +80 % con 300 rondas y peor con 1.000 (la parte fija se sobreajusta: su desviación típica pasa de 0.42 a 1.00, con la respuesta
+en 0.48); árboles de profundidad 3, paso 0.01, 50 filas por hoja: −19.3 % con 300 rondas, −13.4 % con 1.000. Al
+nivel 0.5: lineal −13.6 %, árboles pequeños −17.6 %. Por eso los valores por defecto son los pequeños y la etapa
+`blackbox` de `run_addon.sh` usa `--tune`.
+
+### Lo que no está verificado
+
+- `--tune` con `GPBtree-FL` dentro de `run_blackbox.py` (el modo de humo lo desactiva); solo se comprobó que el
+  modelo se construye con cada entrada de la rejilla.
+- El tiempo de un ajuste de `GPBtree-FL` en los datos completos: 11 s en 2.000 grupos de Wages. Cronometrar uno en
+  Vehicles antes de lanzar todo.
+- Los dos diseños nuevos y `LQMM` en la simulación completa.
