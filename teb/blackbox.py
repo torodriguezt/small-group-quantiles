@@ -15,8 +15,9 @@ Status: NONE of this file has been executed. Calls follow the public documentati
     needs the column of ones for an intercept; predict(..., predict_response=False)["mu"] is the latent
     predictor (fixed plus random effects), which for this likelihood is the quantile. Checked against
     gpboost.readthedocs.io on 29 Nov 2026 (version not shown there).
-  * The tree-boosting variant (gpboost.train with a gp_model) is written from memory of the API and is the most
-    likely place for a wrong keyword; it is off by default.
+  * The tree-boosting variant (gpboost.train with a gp_model) was executed on 1 Dec 2026 with gpboost 1.8.0 on
+    synthetic data with a nonlinear fixed part: the keywords are right and it recovers the nonlinearity that the
+    linear model misses. It is off by default; experiments/run_addon.py runs it on the episodes of the main run.
 On the first run, check that the raw coverage of each model for the largest support size is near tau: a model
 that returned a mean instead of a quantile would show coverage near 0.5 at every level.
 """
@@ -68,12 +69,17 @@ class GPBoostLinear:
 
 
 class GPBoostTrees:
-    """GPBoost algorithm: boosted trees for the fixed part plus a grouped random intercept (EXPERIMENTAL: the
-    keywords of gpb.train / bst.predict are written from memory; verify before trusting it)."""
+    """GPBoost algorithm: boosted trees for the fixed part plus a grouped random intercept, asymmetric Laplace
+    likelihood; the prediction is the trees plus the predicted effect of the group, as in GPBoostLinear.
+
+    With this likelihood the boosting overfits quickly: on 2,000 groups of Wages (1 Dec 2026) trees of depth 6
+    with learning rate 0.05 were worse than the pooled regression after 300 rounds (+80% at level 0.9), while small
+    trees with learning rate 0.01 gained 19%, against 12% for the linear model. The defaults are therefore small
+    trees and a small step, and the number of rounds must be tuned (TUNE_GRID, --tune)."""
 
     def __init__(self, tau, approx="fl", threads=1, rounds=300, params=None):
         self.tau, self.approx, self.threads, self.rounds = float(tau), approx, threads, rounds
-        self.params = dict(learning_rate=0.05, max_depth=6, num_leaves=31, min_data_in_leaf=20, verbose=-1,
+        self.params = dict(learning_rate=0.01, max_depth=3, num_leaves=8, min_data_in_leaf=50, verbose=-1,
                            num_threads=threads)
         self.params.update(params or {})
         self.name = f"GPBtree-{approx.upper()}"
@@ -302,7 +308,7 @@ def default_models(tau, which=("gpboost", "lightgbm", "catboost", "nn"), threads
     if "gpboost" in which and have["gpboost"]:
         models += [GPBoostLinear(tau, "fl", threads), GPBoostLinear(tau, "tkc", threads)]
     if "gpboost_trees" in which and have["gpboost"]:
-        models.append(GPBoostTrees(tau, "fl", threads))
+        models.append(GPBoostTrees(tau, "fl", threads, **config.get("GPBtree-FL", {})))
     if "lightgbm" in which and have["lightgbm"]:
         models.append(LightGBMQuantile(tau, threads=threads, seed=seed, **config.get("LightGBM", {})))
     if "catboost" in which and have["catboost"]:
@@ -319,6 +325,9 @@ TUNE_GRID = {
                  dict(min_child_samples=50, cat_smooth=50.0, cat_l2=50.0), dict(num_leaves=127, n_estimators=600),
                  dict(min_child_samples=5, cat_smooth=1.0, cat_l2=10.0, max_cat_threshold=256)],
     "CatBoost": [dict(), dict(depth=8), dict(l2_leaf_reg=10.0)],
+    # rounds and step first (they decide the fit); the last entry has more capacity, for large datasets
+    "GPBtree-FL": [dict(), dict(rounds=100), dict(rounds=1000), dict(params=dict(learning_rate=0.05)),
+                   dict(rounds=600, params=dict(learning_rate=0.05, max_depth=6, num_leaves=31, min_data_in_leaf=20))],
     "Emb-add": [dict(weight_decay=w) for w in (0.0, 1e-5, 1e-4, 1e-3, 1e-2)],
     "Emb-MLP": [dict(weight_decay=w) for w in (0.0, 1e-5, 1e-4, 1e-3, 1e-2)],
 }

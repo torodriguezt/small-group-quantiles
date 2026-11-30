@@ -11,7 +11,20 @@ GBMRule   a gradient-boosting quantile regression of the query residual on the o
           standard deviation of the support, one model per support size: the nonparametric learner of the same
           task (the family's nonparametric counterpart, with more capacity than the k-nearest-neighbour rule).
 
-Status: both follow exploracion_v06/codigo/{e4_coherent,e2_real}.py, which were run on 29 Nov 2026.
+blp_ald   the predictor of the group effect used by the R package lqmm (Geraci and Bottai 2014; Geraci 2014,
+          "Linear quantile mixed models: the lqmm package", Section 2.3): the BEST LINEAR predictor of a Gaussian
+          random intercept under asymmetric Laplace errors, at the scales of the marginal likelihood. For a group
+          with residuals r_1..r_n of the fixed part at level tau,
+
+              u_hat = n s2 / (n s2 + v) (rbar - mu),   mu = sigma (1 - 2 tau) / (tau (1 - tau)),
+                                                       v = sigma^2 (1 - 2 tau + 2 tau^2) / (tau (1 - tau))^2,
+
+          mu and v being the mean and the variance of the error. It is a shrunken mean, the linear end of the
+          family, with constants fixed by the likelihood and not trained. Here the scales are those of the exact
+          marginal likelihood (teb.core.fit_eb); lqmm maximizes the same likelihood by numerical quadrature.
+          add_lqmm adds it to the scorers of a fold as "LQMM". Added on 1 Dec 2026.
+
+Status: TRule and GBMRule follow exploracion_v06/codigo/{e4_coherent,e2_real}.py, which were run on 29 Nov 2026.
 """
 from __future__ import annotations
 
@@ -142,3 +155,29 @@ def train_gbm(ep, tau, groups: Optional[Dict[int, np.ndarray]] = None, rng=None,
                 callbacks=[lgb.early_stopping(50, verbose=False)])
         models[int(m)] = mdl
     return GBMRule(tau, models)
+
+
+# ---------------------------------------------------------------------------------------------- lqmm-type predictor
+def ald_moments(tau, sigma):
+    """(mean, variance) of the asymmetric Laplace error with density proportional to exp{-rho_tau(e) / sigma}."""
+    tau, sigma = float(tau), float(sigma)
+    return sigma * (1.0 - 2.0 * tau) / (tau * (1.0 - tau)), sigma ** 2 * (1.0 - 2.0 * tau + 2.0 * tau ** 2) / (tau * (1.0 - tau)) ** 2
+
+
+def blp_ald(R, tau, sigma, s2):
+    """Best linear predictor of a random intercept N(0, s2) from the rows of R (one support per row)."""
+    R = np.atleast_2d(np.asarray(R, float))
+    n = R.shape[1]
+    mu, v = ald_moments(tau, sigma)
+    return n * s2 / (n * s2 + v) * (R.mean(axis=1) - mu)
+
+
+def add_lqmm(scorers, info, tau, name="LQMM"):
+    """Add the lqmm-type predictor to the scorers of teb.pipeline.fit_fold (it needs the exact EB fit: the scorer
+    "OS" carries its residuals and `info` its scales). Returns the same dictionary."""
+    if "OS" not in scorers or "sigma" not in info:
+        return scorers
+    from .pipeline import Scorer
+    ra, sig, s2 = scorers["OS"].qres(1), float(info["sigma"]), float(info["s2"])
+    scorers[name] = Scorer(name, lambda m: ra, lambda S: blp_ald(ra[np.asarray(S)], tau, sig, s2))
+    return scorers
