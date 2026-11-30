@@ -38,7 +38,7 @@ if __name__ == "__main__":
     aggregate.FAM = ref
     aggregate.HIDE = tuple(m for m in OURS if m != ref)
     aggregate.ORDER = ["OS", "MODE_EB", "MODE", "EB", "TEB", "BLUP", "2STEP", "AURORA", "AURORA_KNN", "STACK", "GBM_OS",
-                       "TRULE", "TREE", "TREEQ", "MLP0"] + [m for m in OURS if m != ref] + [ref]
+                       "TRULE", "LQMM", "TREE", "TREEQ", "MLP0"] + [m for m in OURS if m != ref] + [ref]
     for flag, default in (("--real", "results/real_v06"), ("--blackbox", "results/blackbox_v06"),
                           ("--sim", "results/sim_v06/sim.jsonl"), ("--out", "results/tables_v06")):
         if flag not in sys.argv:

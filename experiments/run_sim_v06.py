@@ -17,7 +17,16 @@ import run_sim  # noqa: E402
 import teb.mshot  # noqa: E402
 from teb.pipeline_v06 import fit_fold_v06  # noqa: E402
 
-teb.mshot.fit_fold = fit_fold_v06
+
+
+def fit_fold_sim(y, X, gid, fit_groups, tau, sizes, rng, **kw):
+    """The methods of v0.6 plus the lqmm-type predictor (teb.rules_extra.blp_ald), which costs nothing here."""
+    from teb.rules_extra import add_lqmm
+    scorers, info = fit_fold_v06(y, X, gid, fit_groups, tau, sizes, rng, **kw)
+    return add_lqmm(scorers, info, tau), info
+
+
+teb.mshot.fit_fold = fit_fold_sim
 os.environ.setdefault("TEB_V06_TREE", "0")
 
 if __name__ == "__main__":

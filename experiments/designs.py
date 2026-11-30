@@ -17,6 +17,11 @@ with probabilities 0.15, 0.25, 0.20, 0.20, 0.12, 0.08; every group has `ntest` f
                        e ~ N(0, 1), scale = exp(2 w_g) (0.5 + x), so the log-scale of a group is N(0, 1) and the
                        scale changes by a factor of five along x
 
+  skew_effects         skewed group effects (added 1 Dec 2026): v_g = Exp(1) - 1, mean zero and variance one,
+                       obtained from the same normal draw by the quantile transform; e ~ N(0, 1)
+  small_var            little to learn from the group (added 1 Dec 2026): v_g ~ N(0, 0.3^2), e ~ N(0, 1), so the
+                       variance of the effects is 9% of that of the errors
+
 The first four designs draw their random numbers in the same order as bench_sim.simulate of v0.4, so a seed
 gives the same data as there. The true conditional quantile given the group is returned in "q".
 """
@@ -29,7 +34,9 @@ from scipy.optimize import brentq
 SIZES = np.array([1, 2, 3, 5, 10, 30])
 PROBS = np.array([0.15, 0.25, 0.20, 0.20, 0.12, 0.08])
 # new designs go at the end: the seed of a run depends on the position of its design (run_sim.py)
-DESIGNS = ("normal", "skewed_het", "group_scale", "t3", "informative", "informative_strong", "locscale", "het_strong")
+DESIGNS = ("normal", "skewed_het", "group_scale", "t3", "informative", "informative_strong", "locscale", "het_strong",
+           "skew_effects", "small_var")
+NORMAL_ERRORS = ("normal", "group_scale", "informative", "informative_strong", "het_strong", "skew_effects", "small_var")
 CONTAM = dict(p=0.10, mean=-2.5, sd=1.5)
 INFORMATIVE_SLOPE = dict(informative=-0.15, informative_strong=-0.5)
 
@@ -40,7 +47,7 @@ def _mix_cdf(x):
 
 def err_quantile(design, tau):
     """tau-quantile of the error term e of the design."""
-    if design in ("normal", "group_scale", "informative", "informative_strong", "het_strong"):
+    if design in NORMAL_ERRORS:
         return float(stats.norm.ppf(tau))
     if design == "skewed_het":
         return float((stats.gamma.ppf(tau, 2) - 2) / np.sqrt(2))
@@ -52,7 +59,7 @@ def err_quantile(design, tau):
 
 
 def draw_err(design, rng, size):
-    if design in ("normal", "group_scale", "informative", "informative_strong", "het_strong"):
+    if design in NORMAL_ERRORS:
         return rng.standard_normal(size)
     if design == "skewed_het":
         return (rng.gamma(2.0, 1.0, size) - 2) / np.sqrt(2)
@@ -86,6 +93,10 @@ def simulate(design, tau, G=2000, ntest=20, seed=0):
         sc = np.exp(2 * w)[gid] * (0.5 + x)
     else:
         sc = np.ones(gid.size)
+    if design == "skew_effects":                 # same draw, no extra random numbers: Exp(1) - 1 by its quantiles
+        v = -np.log(stats.norm.sf(v)) - 1.0
+    elif design == "small_var":
+        v = 0.3 * v
     if design in INFORMATIVE_SLOPE:
         ln = np.log(n_g)
         v = v + INFORMATIVE_SLOPE[design] * (ln - ln.mean())

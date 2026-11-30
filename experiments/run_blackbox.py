@@ -47,6 +47,7 @@ def makers(tau, threads, seed):
     return {
         "LightGBM": lambda **kw: bb.LightGBMQuantile(tau, threads=threads, seed=seed, **kw),
         "CatBoost": lambda **kw: bb.CatBoostQuantile(tau, threads=threads, seed=seed, **kw),
+        "GPBtree-FL": lambda **kw: bb.GPBoostTrees(tau, "fl", threads, **kw),
         "Emb-add": lambda **kw: bb.EmbeddingNet(tau, additive=True, seed=seed, threads=threads, **kw),
         "Emb-MLP": lambda **kw: bb.EmbeddingNet(tau, additive=False, seed=seed, threads=threads, **kw),
     }
@@ -80,8 +81,10 @@ def run(path, name, tau, seed, cfg):
         if cfg["tune"] and v == 0:
             have = bb.available()
             need = dict(LightGBM="lightgbm", CatBoost="catboost")
+            need["GPBtree-FL"] = "gpboost"
             need.update({"Emb-add": "torch", "Emb-MLP": "torch"})
             want = dict(LightGBM="lightgbm", CatBoost="catboost")
+            want["GPBtree-FL"] = "gpboost_trees"
             want.update({"Emb-add": "nn", "Emb-MLP": "nn"})
             for nm, make in makers(tau, cfg["threads"], seed).items():
                 if want[nm] in cfg["models"] and have[need[nm]]:
