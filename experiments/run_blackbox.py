@@ -69,12 +69,14 @@ def run(path, name, tau, seed, cfg):
     V, sizes = cfg["V"], tuple(cfg["sizes"])
     fold, capped = fold_setup(rows_all, seed, V, cfg["cap"])
     rec = dict(m=[], g=[], fold=[], rep=[], half=[])
-    raw, fit_secs, tuned, tune_log = {}, {}, {}, {}
+    raw, fit_secs, tuned, tune_log, infos = {}, {}, {}, {}, []
     for v in range(V):
         fit_groups = [capped[j] for j in range(G) if fold[j] != v]
         fit_rows = np.concatenate(fit_groups)
-        scorers, _ = fit_fold(y, X, gid, fit_groups, tau, sizes, np.random.default_rng([int(seed), v, 1]),
-                              static=False, use_eb=cfg["use_eb"], extras=False, cap=cfg["cap"])
+        scorers, info = fit_fold(y, X, gid, fit_groups, tau, sizes, np.random.default_rng([int(seed), v, 1]),
+                                 static=False, use_eb=cfg["use_eb"], extras=False, cap=cfg["cap"])
+        info["fold"] = v
+        infos.append(info)                       # fitted parameters of the closed-form methods, as in run_real.py
         if cfg["tune"] and v == 0:
             have = bb.available()
             need = dict(LightGBM="lightgbm", CatBoost="catboost")
@@ -150,7 +152,7 @@ def run(path, name, tau, seed, cfg):
                         ADJ_S[cell, k] = split_adjust(s, h_all[cell], tau)
     summary = dict(name=name, tau=float(tau), seed=int(seed), V=int(V), reps=int(cfg["reps"]), methods=names,
                    sizes=[int(m) for m in sizes], tuned=tuned, tune_log=tune_log,
-                   fit_seconds={k: float(np.mean(v)) for k, v in fit_secs.items()}, by_m={},
+                   fit_seconds={k: float(np.mean(v)) for k, v in fit_secs.items()}, folds=infos, by_m={},
                    seconds=float(time.time() - t0))
     for m in sizes:
         cell = m_all == m

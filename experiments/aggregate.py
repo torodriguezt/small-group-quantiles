@@ -125,7 +125,7 @@ def write_real(cells, out):
     lines = ["# Real data, closed-form methods", "",
              "Pinball loss relative to the pooled predictor (%), every method with one conformal offset per support "
              "size. Mean over fold assignments; bold = best of the row. Brackets: 95% bootstrap interval over groups "
-             "for FAM.", ""]
+             f"for {FAM}.", ""]
     for key in sorted({(c["name"], c["tau"]) for c in cells}):
         sub = [c for c in cells if (c["name"], c["tau"]) == key]
         lines += [f"## {key[0]}, tau = {key[1]:g}", ""]
@@ -158,7 +158,7 @@ def write_real(cells, out):
         better = sum(1 for c in cs if "vs_fam" in c and c["vs_fam"][m][2] < 0)      # significantly better than FAM
         rows.append([m, fmt(float(np.mean([c["rel"][m] for c in cs]))), f"{within}/{len(cs)}", worse, better])
     lines += [md_table(["method", "mean relative loss (%)", "cells within 1 point of the best",
-                        "cells significantly worse than FAM", "cells significantly better than FAM"], rows), "",
+                        f"cells significantly worse than {FAM}", f"cells significantly better than {FAM}"], rows), "",
               "Per dataset (mean relative loss, %):", ""]
     names = sorted({c["name"] for c in big})
     rows = [[m] + [fmt(float(np.mean([c["rel"][m] for c in big if c["name"] == n and m in c["rel"]]))
@@ -166,7 +166,7 @@ def write_real(cells, out):
             for m in methods]
     lines += [md_table(["method"] + names, rows), ""]
     if any(FAM in c["cov"] for c in big):
-        lines += ["## Coverage of FAM after the size offset", ""]
+        lines += [f"## Coverage of {FAM} after the size offset", ""]
         rows = [[c["name"], f"{c['tau']:g}", c["m"], c["groups"], f"{c['cov'][FAM]:.3f}",
                  fmt(c["cov"][FAM] - c["tau"], 3)] for c in big if FAM in c["cov"]]
         lines += [md_table(["dataset", "tau", "m", "groups", "coverage", "deviation"], rows), ""]
@@ -242,7 +242,7 @@ def write_blackbox(cells, out):
         return
     methods = [m for c in cells for m in c["methods"]]
     methods = sorted(set(methods), key=methods.index)
-    lines = ["# Black-box competitors against FAM, same episodes", "",
+    lines = [f"# Black-box competitors against {FAM}, same episodes", "",
              "Per cell: coverage of the raw prediction / relative loss (%) with one global offset / relative loss (%) "
              "with one offset per support size. Relative to the pooled predictor with the same treatment.", ""]
     for key in sorted({(c["name"], c["tau"]) for c in cells}):
@@ -266,7 +266,7 @@ def write_blackbox(cells, out):
         lines += [md_table(["m", "groups"] + cols, rows), ""]
     big = [c for c in cells if c["big"] and "vs_fam" in c]
     if big:
-        lines += ["## Against FAM with size offsets (cells with enough groups)", ""]
+        lines += [f"## Against {FAM} with size offsets (cells with enough groups)", ""]
         rows = []
         for m in methods:
             if m in (FAM, POOLED):
@@ -278,9 +278,9 @@ def write_blackbox(cells, out):
             better = sum(1 for c in cs if c["vs_fam"][m][2] < 0)
             rows.append([m, fmt(float(np.mean([c["rel_size"][m] for c in cs]))),
                          fmt(float(np.mean([c["rel_size"][FAM] for c in cs]))), worse, better, len(cs)])
-        lines += [md_table(["method", "mean relative loss (%)", "FAM on the same cells",
-                            "cells significantly worse than FAM", "cells significantly better than FAM", "cells"],
-                           rows), ""]
+        lines += [md_table(["method", "mean relative loss (%)", f"{FAM} on the same cells",
+                            f"cells significantly worse than {FAM}", f"cells significantly better than {FAM}",
+                            "cells"], rows), ""]
     open(os.path.join(out, "blackbox.md"), "w").write("\n".join(lines) + "\n")
 
 
@@ -342,7 +342,7 @@ def checkpoint(cells, bb_cells, out, need_datasets=5, near=1.0, margin=2.0, shar
     big = [c for c in cells if c["big"] and FAM in c["rel"]]
     lines = ["# Checkpoint of 20 December", ""]
     if not big:
-        lines += ["No real-data cells with the method FAM were found: nothing to decide."]
+        lines += [f"No real-data cells with the method {FAM} were found: nothing to decide."]
         open(os.path.join(out, "checkpoint.md"), "w").write("\n".join(lines) + "\n")
         return dict(verdict="NO DATA")
     datasets = sorted({c["name"] for c in big})
@@ -350,6 +350,21 @@ def checkpoint(cells, bb_cells, out, need_datasets=5, near=1.0, margin=2.0, shar
     c1 = [c["rel"][FAM] <= best_of(c) + near for c in big]
     # 2. beats the best of BLUP, 2STEP and GPBoost (with size offsets) by `margin` points
     bb = {(c["name"], c["tau"], c["m"]): c for c in bb_cells if c["big"] and FAM in c["rel_size"]}
+    # 1b. the same with the black boxes among the competitors: in the cells of the black-box table, FAM must
+    #     also be within `near` points of the best black box ON THE EPISODES OF THAT TABLE (paired comparison)
+    c1b, with_bb, bad_bb = [], 0, []
+    for c, ok in zip(big, c1):
+        b = bb.get((c["name"], c["tau"], c["m"]))
+        if b is not None:
+            rivals = {k: v for k, v in b["rel_size"].items() if k not in (FAM, POOLED) and k not in HIDE and v is not None}
+            if rivals:
+                with_bb += 1
+                k_best = min(rivals, key=rivals.get)
+                if b["rel_size"][FAM] > rivals[k_best] + near:
+                    ok = False
+                    bad_bb.append([c["name"], f"{c['tau']:g}", c["m"], b["groups"], fmt(b["rel_size"][FAM]), k_best,
+                                   fmt(rivals[k_best])])
+        c1b.append(ok)
     c2, c2_closed, with_gpb = [], [], 0
     for c in big:
         base = [c["rel"][k] for k in ("BLUP", "2STEP") if k in c["rel"]]
@@ -365,35 +380,43 @@ def checkpoint(cells, bb_cells, out, need_datasets=5, near=1.0, margin=2.0, shar
     # 3. coverage by size
     dev = np.array([abs(c["cov"][FAM] - c["tau"]) for c in big])
     ok3 = bool(np.mean(dev <= 0.01) >= 0.90 and dev.max() <= 0.02)
-    s1, s2 = float(np.mean(c1)), float(np.mean(c2))
+    s1, s2, s1b = float(np.mean(c1)), float(np.mean(c2)), float(np.mean(c1b))
     ok1, ok2, okd = s1 >= share1, s2 >= share2, len(datasets) >= need_datasets
-    verdict = "GO" if (ok1 and ok2 and ok3 and okd) else "NO-GO"
+    ok1b = s1b >= share1
+    verdict = "GO" if (ok1 and ok1b and ok2 and ok3 and okd) else "NO-GO"
     lines += [f"**Verdict: {verdict}**", "",
               md_table(["criterion", "result", "threshold", "met"], [
                   ["real datasets with enough groups", f"{len(datasets)} ({', '.join(datasets)})", f">= {need_datasets}",
                    "yes" if okd else "no"],
-                  [f"1. FAM within {near:g} point of the best method", f"{sum(c1)}/{len(c1)} cells ({100 * s1:.0f}%)",
-                   f">= {100 * share1:.0f}%", "yes" if ok1 else "no"],
-                  [f"2. FAM beats the best of BLUP, 2STEP and GPBoost by {margin:g} points",
+                  [f"1. {FAM} within {near:g} point of the best closed-form method",
+                   f"{sum(c1)}/{len(c1)} cells ({100 * s1:.0f}%)", f">= {100 * share1:.0f}%", "yes" if ok1 else "no"],
+                  [f"1b. the same with the black boxes among the competitors ({with_bb} cells have them)",
+                   f"{sum(c1b)}/{len(c1b)} cells ({100 * s1b:.0f}%)", f">= {100 * share1:.0f}%", "yes" if ok1b else "no"],
+                  [f"2. {FAM} beats the best of BLUP, 2STEP and GPBoost by {margin:g} points",
                    f"{sum(c2)}/{len(c2)} cells ({100 * s2:.0f}%)", f">= {100 * share2:.0f}%", "yes" if ok2 else "no"],
-                  ["3. coverage of FAM by size", f"max deviation {dev.max():.3f}, {100 * np.mean(dev <= 0.01):.0f}% of "
+                  [f"3. coverage of {FAM} by size", f"max deviation {dev.max():.3f}, {100 * np.mean(dev <= 0.01):.0f}% of "
                    f"cells within 0.01", "90% within 0.01, none beyond 0.02", "yes" if ok3 else "no"]]), "",
               f"Criterion 2 used GPBoost in {with_gpb} of {len(big)} cells (those present in the black-box results); "
               f"against BLUP and 2STEP alone it holds in {sum(c2_closed)}/{len(c2_closed)} cells.", ""]
     if with_gpb == 0:
         lines += ["GPBoost results were not found, so criterion 2 is NOT fully evaluated: run "
                   "experiments/run_blackbox.py before taking the decision.", ""]
-    lines += ["Cells where FAM is more than one point behind the best method:", ""]
+    lines += ["Criterion 1b was added on 30 Nov 2026: in the first run criterion 1 compared against the closed-form "
+              "methods only, and the embedding network was ahead in many cells. The verdict needs both.", ""]
+    if bad_bb:
+        lines += [f"Cells where {FAM} is more than {near:g} point behind the best black box (black-box table):", "",
+                  md_table(["dataset", "tau", "m", "groups", FAM, "best black box", "its loss"], bad_bb), ""]
+    lines += [f"Cells where {FAM} is more than one point behind the best closed-form method:", ""]
     bad = [[c["name"], f"{c['tau']:g}", c["m"], c["groups"], fmt(c["rel"][FAM]),
             min((k for k in c["rel"] if k != POOLED and k not in HIDE), key=lambda k: c["rel"][k]), fmt(best_of(c))]
            for c, ok in zip(big, c1) if not ok]
-    lines += [md_table(["dataset", "tau", "m", "groups", "FAM", "best method", "its loss"], bad) if bad else "none", ""]
+    lines += [md_table(["dataset", "tau", "m", "groups", FAM, "best method", "its loss"], bad) if bad else "none", ""]
     if verdict == "NO-GO":
         lines += ["If the criteria are not met, the fallback of the roadmap is a diagnosis paper (exact results, "
                   "two-ends theorem, the hockey-stick fact and the calibration layer) for TMLR or UAI.", ""]
     open(os.path.join(out, "checkpoint.md"), "w").write("\n".join(lines) + "\n")
-    return dict(verdict=verdict, datasets=datasets, share_within=s1, share_beats=s2, max_cov_dev=float(dev.max()),
-                cells=len(big), cells_with_gpboost=with_gpb)
+    return dict(verdict=verdict, datasets=datasets, share_within=s1, share_within_blackbox=s1b, share_beats=s2,
+                max_cov_dev=float(dev.max()), cells=len(big), cells_with_gpboost=with_gpb, cells_with_blackbox=with_bb)
 
 
 def main():
