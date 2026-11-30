@@ -50,8 +50,3 @@ criterion). The other names are explained in [docs/CODIGO.md](docs/CODIGO.md).
 Airbnb, Wages and AU imports come from the benchmark of Sigrist (2023),
 [arXiv:2307.02071](https://arxiv.org/abs/2307.02071), and are included in `raw/`. Vehicles (Craigslist listings) and
 Rossmann (store sales) come from Kaggle and are not redistributed here.
-
-## History
-
-Until November 2026 this repository held R code for EM-INLA in hierarchical Bayesian quantile regression. That
-code is kept under the tag `em-inla-final`.
