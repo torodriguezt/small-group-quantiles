@@ -135,3 +135,102 @@ NO-GO, porque el criterio 2 tampoco se cumple (31% contra 40%).
 Con autorización de Tomás, y como excepción a la regla de no subir `results/`, se copiaron las tablas `.md`, las
 figuras, `theory_checks.txt`, `resumen.txt` y `versiones.txt` a `docs/corrida_2026-11-29/` (208 KB) para que otro
 agente las revise. Los `.npz`, los `.json` por corrida y los logs se quedan fuera.
+
+## 2026-11-30 — revisión del NO-GO (otra máquina, rama local `teb-v06`, sin commit)
+
+Hecha en el portátil de Tomás (Apple M2, 8 núcleos; Python 3.9, torch 2.8, LightGBM 4.6; sin GPBoost ni CatBoost),
+con los cinco datasets preparados de nuevo con `experiments/prep_data.py` (mismas filas y grupos que en la corrida
+del 29). Todo lo de esta entrada usa **una sola asignación de folds (semilla 0)** y los episodios de
+`run_blackbox.py`, de modo que cada método se compara con `Emb-MLP` en los mismos episodios. Las salidas están en
+`results/diag/` (no se sube a git); los scripts sueltos y las tablas, en `Sheaf/v0.6/exploracion_v07/` del
+portátil.
+
+### Qué se buscó y qué se encontró
+
+- **Fuga a favor de la red: no hay.** En `run_blackbox.py` la fila de consulta nunca entra al ajuste (soporte y
+  consulta salen de un mismo sorteo sin reemplazo y los grupos de prueba no están en los folds de ajuste), todos
+  los métodos se puntúan en los mismos episodios y reciben el mismo offset. La ventaja de `Emb-MLP` se reproduce
+  aquí: `FAM` queda a 1 punto o mejor que la mejor de `Emb-MLP` y LightGBM en 30 de 66 celdas (45 %; en la corrida
+  del 29, contra todas las cajas negras, 32 de 69).
+- **Error en un baseline, a favor de `FAM`:** `LightGBMQuantile` no veía los grupos con pocas filas (tabla de
+  abajo). Explica el salto entre m = 2 y m = 3 de la columna LightGBM de `corrida_2026-11-29/blackbox.md`
+  (AU import y Rossmann, τ = 0.5: −0.1 % y −3.6 % con m = 2; −59.3 % y −44.1 % con m = 3). **Esa columna no vale
+  para m = 1 y 2.**
+- **Por qué gana la red.** (a) La parte fija de `FAM` es lineal: en vehículos un LightGBM sin el grupo ya le gana
+  con una fila de soporte. (b) El efecto de grupo no es constante: en AU import y Wages (paneles) deriva con el
+  tiempo, y en vehículos con la edad; la red lo aprende con el embedding y `FAM` trata el soporte como
+  intercambiable. Un predictor lineal con intercepto aleatorio más un proceso OU en el tiempo, sobre los residuos
+  de la regresión agrupada, ya supera a la red a la mediana con m ≥ 2 en AU import, y la iguala o supera en Wages.
+
+### Cambios en el código
+
+| Archivo | Qué fallaba o faltaba | Qué se cambió |
+|---|---|---|
+| `teb/blackbox.py`, `LightGBMQuantile` | Una categoría con menos filas que `min_data_in_bin` (3 por defecto) se junta con los faltantes, y una con menos filas que `cat_smooth` (10) queda fuera de los cortes categóricos. Con el ajuste elegido por `--tune` (`cat_smooth = 1`) los grupos de prueba con 1 o 2 filas de soporte eran invisibles | `min_data_in_bin = 1`; los bins de la columna del grupo se suben con `max_bin_by_feature` (las covariables conservan 255) en lugar de `max_bin` para todas; una entrada más en `TUNE_GRID` con `max_cat_threshold = 256`. Comprobado en AU import, τ = 0.5, fold 0, con el ajuste `min_child_samples = 5, cat_smooth = 1, cat_l2 = 1`: m = 1 y 2 pasan de −0.3 % y −0.1 % a −46.5 % y −59.6 % (−49.0 % y −61.1 % con la entrada nueva de la rejilla) |
+| `experiments/aggregate.py`, `checkpoint` | El criterio 1 solo comparaba contra los métodos de forma cerrada (ya anotado el 29) | Fila nueva **1b**: en las celdas de la tabla de caja negra, el método debe quedar además a 1 punto de la mejor caja negra en esos mismos episodios. El veredicto exige 1 y 1b. Las etiquetas usan el nombre del método de referencia |
+| `experiments/run_blackbox.py` | No guardaba los parámetros ajustados de cada fold | El `.json` trae `folds`, como el de `run_real.py` |
+| `teb/backbones.py` (nuevo) | — | Backbones sin el grupo ajustados fuera de muestra: LightGBM cuadrático (`T`), LightGBM al nivel τ (`TQ`), MLP al nivel τ (`N`) |
+| `teb/family_kernel.py` (nuevo), `tests/test_family_kernel.py` | — | La familia con una temperatura por fila de soporte (pesos por cercanía a la consulta); media posterior ponderada exacta, comprobada contra cuadratura |
+| `teb/pipeline_v06.py`, `experiments/run_blackbox_v06.py`, `run_real_v06.py`, `aggregate_v06.py` | — | Opciones `--backbones`, `--kernel`, `--index`, `--only`; métodos `TREEQ`, `MLP0`, `FAM1_TQ`, `FAM1_N`, `FAM1_BB`, `FAMK_F`, `FAMK_Z`, `FAMK`. Descritos en `docs/V06.md` |
+
+Ningún método de la corrida del 29 cambió de definición; lo nuevo son métodos añadidos y el baseline corregido.
+
+### Resultado con backbones sin el grupo (semilla 0, 66 celdas con al menos 200 grupos)
+
+| Método | Pérdida relativa media (%) | Celdas a 1 punto o mejor que `Emb-MLP` | Celdas a 1 punto o mejor que la mejor caja negra (`Emb-MLP`, LightGBM corregido) |
+|---|---|---|---|
+| `Emb-MLP` | −32.1 | — | 52/66 |
+| LightGBM (corregido) | −29.9 | 27/66 | 27/66 |
+| `FAM` (v0.5) | −31.9 | 33/66 | 30/66 |
+| `FAM1` (v0.6, backbone lineal) | −31.9 | 34/66 | 31/66 |
+| `FAM1_T` | −33.2 | 41/66 | 37/66 |
+| `FAM1_TQ` | −34.9 | 53/66 | 50/66 |
+| `FAM1_N` | −32.8 | 44/66 | 38/66 |
+| `FAM1_BB` (backbone elegido por el criterio de entrenamiento) | −35.0 | 53/66 | 51/66 |
+
+Por dataset, `FAM1_BB` frente a `Emb-MLP` (pérdida relativa media): vehículos −28.9 contra −25.7 (`FAM` de v0.5:
+−20.2); Rossmann −41.6 contra −38.7; Wages −15.5 contra −12.1; Airbnb −24.3 contra −16.7; AU import −56.6 contra
+−57.3 (ahí no hay covariables aparte del año: el backbone no puede ayudar).
+
+### Resultado con el método integrado (semilla 0, mismas 66 celdas, mismos episodios)
+
+`FAMK` = backbone elegido por el criterio de entrenamiento (`--backbones T TQ`) más una temperatura por fila de
+soporte (`--kernel F Z`; índice `t` en AU import y Wages, `trend` en Rossmann, `age` en vehículos, ninguno en
+Airbnb). Rivales para "mejor rival": `Emb-MLP`, LightGBM corregido, BLUP, dos pasos, TEB y los backbones solos.
+
+| | `FAM` (v0.5) | `FAM1_BB` | `FAMK_F` (sin nombrar covariable) | `FAMK` |
+|---|---|---|---|---|
+| Pérdida relativa media (%) | −31.9 | −35.0 | −36.3 | −36.7 |
+| Celdas a 1 punto o mejor que el mejor rival | 26/66 (39 %) | 48/66 (73 %) | 55/66 (83 %) | 56/66 (85 %) |
+| Celdas donde gana por 2 puntos o más al mejor de BLUP y dos pasos | 30/66 (45 %) | 53/66 (80 %) | 56/66 (85 %) | 57/66 (86 %) |
+| Contra `Emb-MLP`: celdas significativamente mejor / peor | 20 / 21 | 33 / 8 | 39 / 2 | 42 / 2 |
+| Contra LightGBM: celdas significativamente mejor / peor | 34 / 16 | 47 / 6 | 56 / 2 | 58 / 2 |
+
+Pérdida relativa media por dataset (`FAMK` / `FAM` de v0.5 / `Emb-MLP` / LightGBM): Airbnb −25.5 / −23.8 / −16.7 /
+−15.9; AU import −59.5 / −56.7 / −57.3 / −54.9; Rossmann −42.0 / −39.4 / −38.7 / −36.5; vehículos −30.8 / −20.2 /
+−25.7 / −21.7; Wages −17.3 / −12.3 / −12.1 / −10.9.
+
+Las 10 celdas donde `FAMK` queda a más de 1 punto del mejor rival: seis de Rossmann (tres a τ = 0.05 y una a
+τ = 0.95 contra la red, dos a la mediana con m = 5 y 10 contra LightGBM), vehículos con m = 10 (mediana contra la
+red; τ = 0.95 contra TEB), Airbnb τ = 0.05 m = 2 (TEB) y AU import τ = 0.05 m = 1 (dos pasos). La cobertura tras
+el offset se desvía como mucho 0.024 del nivel; el máximo está en Rossmann, donde cada celda de calibración de la
+tabla de caja negra tiene unas 28 puntuaciones.
+
+Comprobación con la tarea de **pronóstico** (la consulta es la fila más reciente de las m + 1; AU import y Wages,
+τ = 0.5): el orden se mantiene. Con m = 5, familia ponderada −66.7 % y −21.2 %; red (el mejor de dos valores de
+`weight_decay`) −64.2 % y −16.5 %; familia sin pesos −56.1 % y −15.0 %.
+
+### Lo que no está verificado
+
+- Una sola semilla y una sola máquina. Las celdas de Rossmann en la tabla de caja negra son ruidosas.
+- GPBoost y CatBoost no se corrieron con los métodos nuevos (no están instalados en el portátil). `gpboost_trees`
+  (árboles más intercepto aleatorio) es el competidor más cercano a `FAM1_T` y sigue desactivado por defecto.
+- La red es la de la corrida del 29 (embedding de dimensión 8, dos capas de 64, `weight_decay` elegido entre cinco).
+- Las dos piezas nuevas se diseñaron mirando estos cinco datasets. Hace falta probarlas en datasets que no se
+  usaron para diseñarlas.
+- La elección del backbone compara residuos dentro de muestra (lineales) con residuos de ajuste cruzado (árboles,
+  MLP): favorece un poco al lineal.
+- `run_real_v06.py` y `aggregate_v06.py` con las opciones nuevas solo se ejecutaron en modo de humo.
+
+Para repetirlo con tres semillas y todas las cajas negras: `PY=.venv/bin/python WORKERS=8 bash run_v06.sh real
+blackbox tables` (ver `docs/V06.md`).
