@@ -13,6 +13,9 @@ with probabilities 0.15, 0.25, 0.20, 0.20, 0.12, 0.08; every group has `ntest` f
   informative_strong   the same with slope -0.5
   locscale             location and scale effects with a contaminated lower tail:
                        scale = exp(w_g), e ~ 0.9 N(0, 1) + 0.1 N(-2.5, 1.5^2)
+  het_strong           strong heteroscedasticity in the group and in the covariate (added 30 Nov 2026):
+                       e ~ N(0, 1), scale = exp(2 w_g) (0.5 + x), so the log-scale of a group is N(0, 1) and the
+                       scale changes by a factor of five along x
 
 The first four designs draw their random numbers in the same order as bench_sim.simulate of v0.4, so a seed
 gives the same data as there. The true conditional quantile given the group is returned in "q".
@@ -25,7 +28,8 @@ from scipy.optimize import brentq
 
 SIZES = np.array([1, 2, 3, 5, 10, 30])
 PROBS = np.array([0.15, 0.25, 0.20, 0.20, 0.12, 0.08])
-DESIGNS = ("normal", "skewed_het", "group_scale", "t3", "informative", "informative_strong", "locscale")
+# new designs go at the end: the seed of a run depends on the position of its design (run_sim.py)
+DESIGNS = ("normal", "skewed_het", "group_scale", "t3", "informative", "informative_strong", "locscale", "het_strong")
 CONTAM = dict(p=0.10, mean=-2.5, sd=1.5)
 INFORMATIVE_SLOPE = dict(informative=-0.15, informative_strong=-0.5)
 
@@ -36,7 +40,7 @@ def _mix_cdf(x):
 
 def err_quantile(design, tau):
     """tau-quantile of the error term e of the design."""
-    if design in ("normal", "group_scale", "informative", "informative_strong"):
+    if design in ("normal", "group_scale", "informative", "informative_strong", "het_strong"):
         return float(stats.norm.ppf(tau))
     if design == "skewed_het":
         return float((stats.gamma.ppf(tau, 2) - 2) / np.sqrt(2))
@@ -48,7 +52,7 @@ def err_quantile(design, tau):
 
 
 def draw_err(design, rng, size):
-    if design in ("normal", "group_scale", "informative", "informative_strong"):
+    if design in ("normal", "group_scale", "informative", "informative_strong", "het_strong"):
         return rng.standard_normal(size)
     if design == "skewed_het":
         return (rng.gamma(2.0, 1.0, size) - 2) / np.sqrt(2)
@@ -78,6 +82,8 @@ def simulate(design, tau, G=2000, ntest=20, seed=0):
         sc = 1 + x / 2
     elif design in ("group_scale", "locscale"):
         sc = np.exp(w)[gid]
+    elif design == "het_strong":
+        sc = np.exp(2 * w)[gid] * (0.5 + x)
     else:
         sc = np.ones(gid.size)
     if design in INFORMATIVE_SLOPE:
