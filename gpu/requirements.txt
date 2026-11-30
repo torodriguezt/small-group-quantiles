@@ -1,0 +1,4 @@
+# GPU machine only (the rest of the repository: ../requirements.txt). Python 3.10 or newer: TabPFN requires it.
+tabpfn
+tabicl
+pandas
