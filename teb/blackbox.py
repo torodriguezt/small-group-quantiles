@@ -108,17 +108,25 @@ def _frame(X, g, cats=None):
 class LightGBMQuantile:
     """LightGBM with the quantile objective and the group identifier as a categorical feature.
 
-    Two defaults of the library hide rare categories and are changed here so that the model can use them:
-    `min_data_per_group` (100 by default) is set to 1, and `max_bin` (255 by default, which also limits how
-    many categories get their own bin) is raised to the number of groups, up to `max_cat_bins`. If the loss of
-    this model equals the pooled one for small supports, check these two settings first."""
+    Four settings of the library hide rare categories; the first three are changed here so that the model can
+    use a group with one or two rows:
+      * `min_data_per_group` (100 by default) is set to 1;
+      * the number of bins of the group column (`max_bin` is 255 by default, which also limits how many
+        categories get their own bin) is raised to the number of groups, up to `max_cat_bins`, through
+        `max_bin_by_feature`, so that the covariates keep the default 255 bins;
+      * `min_data_in_bin` (3 by default) is set to 1: a category with fewer rows than this is merged with the
+        missing values, so with the default a test group with one or two support rows was invisible;
+      * `cat_smooth`: a category with fewer rows than this value is left out of the categorical splits. It stays
+        at 10 in the default setting and is 1 in settings of TUNE_GRID, which `tune` picks when groups matter.
+    In the run of 29 Nov 2026 the third one was missing: with the tuned settings the loss of this model was that
+    of the pooled predictor for m = 1 and 2 and dropped at m = 3 (AU imports and Rossmann, tau = 0.5)."""
 
     def __init__(self, tau, threads=1, seed=0, max_cat_bins=65535, **params):
         self.tau = float(tau)
         self.max_cat_bins = int(max_cat_bins)
         self.params = dict(n_estimators=400, learning_rate=0.05, num_leaves=31, min_child_samples=20,
                            subsample=0.8, subsample_freq=1, colsample_bytree=0.8, cat_smooth=10.0, cat_l2=10.0,
-                           min_data_per_group=1, n_jobs=threads, random_state=seed, verbose=-1)
+                           min_data_per_group=1, min_data_in_bin=1, n_jobs=threads, random_state=seed, verbose=-1)
         self.params.update(params)
         self.name = "LightGBM"
         self.model, self.cats = None, None
@@ -127,7 +135,9 @@ class LightGBMQuantile:
         import lightgbm as lgb
         df, self.cats = _frame(X, g)
         params = dict(self.params)
-        params.setdefault("max_bin", int(max(255, min(len(self.cats) + 1, self.max_cat_bins))))
+        if "max_bin" not in params and "max_bin_by_feature" not in params:      # the group is the last column
+            cat_bins = int(max(255, min(len(self.cats) + 1, self.max_cat_bins)))
+            params["max_bin_by_feature"] = [255] * (df.shape[1] - 1) + [cat_bins]
         self.model = lgb.LGBMRegressor(objective="quantile", alpha=self.tau, **params)
         self.model.fit(df, np.asarray(y, float))            # the pandas categorical column is detected
         return self
@@ -306,7 +316,8 @@ def default_models(tau, which=("gpboost", "lightgbm", "catboost", "nn"), threads
 # candidate settings for `tune`: the parameters that decide how much a rare category is trusted
 TUNE_GRID = {
     "LightGBM": [dict(), dict(min_child_samples=5, cat_smooth=1.0, cat_l2=1.0),
-                 dict(min_child_samples=50, cat_smooth=50.0, cat_l2=50.0), dict(num_leaves=127, n_estimators=600)],
+                 dict(min_child_samples=50, cat_smooth=50.0, cat_l2=50.0), dict(num_leaves=127, n_estimators=600),
+                 dict(min_child_samples=5, cat_smooth=1.0, cat_l2=10.0, max_cat_threshold=256)],
     "CatBoost": [dict(), dict(depth=8), dict(l2_leaf_reg=10.0)],
     "Emb-add": [dict(weight_decay=w) for w in (0.0, 1e-5, 1e-4, 1e-3, 1e-2)],
     "Emb-MLP": [dict(weight_decay=w) for w in (0.0, 1e-5, 1e-4, 1e-3, 1e-2)],
