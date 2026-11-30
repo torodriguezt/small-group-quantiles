@@ -1,0 +1,138 @@
+% ======================================================================
+\section{Proofs for \cref{sec:analysis}}\label{app:theory}
+
+Each proof gives the argument and points to a reference for the classical steps. Nothing here uses that the level $\tau$ of the check loss is the level one wants to predict: the statements hold for any shape in $(0,1)$, which is how \cref{sec:family} uses them. We write $\ct=\max(\tau,1-\tau)$; $\Eg$, $\Varg$ and $\Covg$ for the posterior moments of the effect of one group; $M$ for its posterior mean and $\umode$ for its mode.
+
+\subsection{The median formula}\label{app:penalty}
+
+\begin{proposition}[Complements to the median formula]\label{prop:penalty-full}
+In \cref{thm:penalty} let the centers take values in $[-\infty,+\infty]$. They are nonincreasing in $k$; the median $\umode$ is finite, lies in $[\mu_n,\mu_0]$ and is the only minimizer of $S+P$ when $P$ is strictly convex; and when the centers are finite,
+\begin{equation}\label{eq:terraces}
+\umode=\sum_{j=1}^{n}\operatorname{clip}\big(r_{(j)};\mu_j,\mu_{j-1}\big)-\sum_{j=1}^{n-1}\mu_j,\qquad\operatorname{clip}(x;a,a')=\min\{\max\{x,a\},a'\}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}[Proof of \cref{thm:penalty,prop:penalty-full}]
+For a strictly convex $P$ the lemma is Theorem~2.2 of \citet{li2009new}, proved there for any convex piecewise differentiable loss, and \eqref{eq:terraces} is the closed form of their recursion (Theorem~2.3); we refer to that paper for the details. The same argument covers any convex $P$ if one-sided derivatives are used. The function $V=S+P$ is convex with $V'_+(u)=\#\{i:r_i\le u\}-\tau n+P'_+(u)$ and $V'_-(u)=\#\{i:r_i<u\}-\tau n+P'_-(u)$. Since $P'_+$ is nondecreasing and right-continuous, the centers are nonincreasing, $\mu_k\le u$ if and only if $k\ge\tau n-P'_+(u)$, and $\mu_k<u$ whenever $k>\tau n-P'_-(u)$. Because $P$ has a minimizer, a center is $+\infty$ only if $k<\tau n$ and $-\infty$ only if $k\ge\tau n$, each for at most $n$ values of $k$, so the median $\umode$ is finite. At least $n+1$ of the $2n+1$ numbers are at most $\umode$ and at most $n$ are below it; counting the centers on each side gives $\#\{i:r_i\le\umode\}\ge\tau n-P'_+(\umode)$ and $\#\{i:r_i<\umode\}\le\tau n-P'_-(\umode)$, that is, $V'_-(\umode)\le0\le V'_+(\umode)$. Only the $n$ residuals can lie outside $[\mu_n,\mu_0]$, so the median lies inside. For \eqref{eq:terraces} take $2n+1$ distinct numbers, check the two cases $\umode=r_{(j)}$ (then $\mu_j<r_{(j)}<\mu_{j-1}$) and $\umode=\mu_j$ (then $r_{(j)}<\mu_j<r_{(j+1)}$) term by term, and conclude by continuity.
+\end{proof}
+
+By \eqref{eq:terraces} the fitted effect is flat at the centers and, between two consecutive ones, it is the order statistic whose window $[\mu_j,\mu_{j-1}]$ joins them (\cref{fig:geometry}).
+
+\begin{remark}[Penalties]\label{rem:penalties}
+\emph{Quadratic}, $P(u)=u^2/(2h)$: $\mu_k=h(\tau n-k)$. \emph{$\ell_1$}, $P(u)=\eta|u|$: $\mu_k=+\infty$ if $\tau n-k>\eta$, $0$ if $-\eta<\tau n-k\le\eta$ and $-\infty$ otherwise; for one observation and $\tau>1/2$ the effect is $r$ if $\eta\le1-\tau$, $\max\{r,0\}$ if $1-\tau<\eta<\tau$ and $0$ if $\eta\ge\tau$. \emph{Elastic net}, $P(u)=\eta_1|u|+\eta_2u^2/2$: $\mu_k=\operatorname{sign}(c)(|c|-\eta_1)_+/\eta_2$ with $c=\tau n-k$. \emph{The penalty may depend on the group}, which is how two conventions for the weight decay of an embedding differ: a decay applied to every embedding at every step gives the centers $(n_g\tau-k)/\eta$, and one applied only to the rows of the batch confines every group to $[-(1-\tau)/\eta',\tau/\eta']$ whatever its size.
+\end{remark}
+
+\begin{proof}[Proof of \cref{cor:kn1}]
+By exchangeability and the absence of ties, the rank of $r_{\rm new}$ among the $n+1$ residuals is uniform on $\{1,\dots,n+1\}$, and $r_{\rm new}\le r_{(k)}$ if and only if this rank is at most $k$. In the i.i.d.\ case let $F_g$ be the distribution function of the residuals of the group. The share of its future responses below $r_{(k)}$ is $F_g(r_{(k)})$, the $k$-th order statistic of $n$ independent uniform variables, which has the $\mathrm{Beta}(k,n+1-k)$ law \citep[Chapter~2]{david2003order}; this is the tolerance limit of \citet{wilks1941determination}. It is at least $\tau$ with probability $\Prob\{\mathrm{Bin}(n,\tau)\le k-1\}$, which is $1-\tau^n$ for $k=n$.
+\end{proof}
+
+\subsection{One objective}\label{app:one-objective}
+
+\begin{proof}[Proof of \cref{prop:one-objective}, scalar effects]
+Write the fixed part as $x^\top\beta$, with residuals $r_{gi}(\beta)$; the argument does not use its form. Let $Q(\beta,u)=\sum_{g,i}\rhot(r_{gi}(\beta)-u_g)+\|u\|_2^2/(2h)$. The Fisher--Laplace criterion replaces the curvature of the integrand of the marginal likelihood of group $g$ at its mode $\umode_g$, which is zero almost everywhere, by the Fisher information, which is $n_g\tau(1-\tau)/\sigma^2$ for a random intercept \citep[equations (7) and (9), where the scale is written $\lambda$]{nava2026laplace}:
+\[
+\mathcal L_{\rm FL}=\sum_g\Big[\log p(y_g\mid\umode_g)+\log\varphi(\umode_g;0,s^2)+\tfrac12\log(2\pi)-\tfrac12\log\Big(\frac{n_g\tau(1-\tau)}{\sigma^2}+\frac1{s^2}\Big)\Big].
+\]
+The last two terms depend only on $(\sigma,s^2,n_g)$, and the first two equal $-\sigma^{-1}\min_u\{S_g(u)+u^2/(2h)\}$ plus a term of the same kind. For fixed scales, therefore, $\mathcal L_{\rm FL}=-\sigma^{-1}\min_uQ(\beta,u)$ up to a constant: its maximizer in $\beta$ and its predicted effects minimize $Q$. The h-likelihood \citep{lee1996hierarchical} is the joint log density of the responses and the effects, whose maximization is the minimization of $Q$, and the embedding model minimizes $Q$ by definition. The TKC variant of \citet{nava2026laplace} estimates the curvature at the mode, which changes the fit of $\beta$; its predicted effects are still posterior modes, to which \cref{thm:penalty} applies.
+\end{proof}
+
+\begin{proposition}[Embeddings with a linear head]\label{prop:emb}
+Let $d\ge1$ and fit the model $x^\top\beta+w^\top e_g$, with an embedding $e_g\in\R^d$ of the category and a head $w\in\R^d$, by minimizing the pinball loss plus $\frac\eta2\big(\|w\|_2^2+\sum_g\|e_g\|_2^2\big)$. Then $\beta$ and $u=(w^\top e_g)_g$ minimize $\sum_{g,i}\rhot(r_{gi}(\beta)-u_g)+\eta\|u\|_2$. At a minimizer with $u\ne0$, every $u_g$ minimizes $S_g(u)+u^2/(2h)$ for the common value $h=\|u\|_2/\eta$. Given $\beta$, with no residual equal to zero, $u=0$ if and only if $\sum_g\big(n_g\tau-\#\{i:r_{gi}<0\}\big)^2\le\eta^2$.
+\end{proposition}
+
+\begin{proof}
+Let $E$ be the matrix with rows $e_g^\top$, so that $u=Ew$. Then $\|Ew\|_2\le\|E\|_F\|w\|_2\le\frac12(\|E\|_F^2+\|w\|_2^2)$, with equality for $E=u\,w^\top/\|w\|_2^2$ and $\|w\|_2^2=\|u\|_2$: the smallest penalty among the factorizations of $u$ is $\eta\|u\|_2$, the rank-one case of the variational form of the trace norm \citep{srebro2004maximum}. The fit therefore minimizes the pinball loss plus $\eta\|u\|_2$, a group lasso with a single group \citep{yuan2006model}. This objective is convex. At $u\ne0$ its optimality condition in $u_g$ is $0\in\partial S_g(u_g)+\eta\,u_g/\|u\|_2$, which is the optimality condition of $S_g(u)+u^2/(2h)$ with $h=\|u\|_2/\eta$. And $u=0$ is optimal if and only if the vector with entries $S_g'(0)=\#\{i:r_{gi}<0\}-n_g\tau$ has norm at most $\eta$.
+\end{proof}
+
+This is the last claim of \cref{prop:one-objective}. With a scalar embedding the decay fixes $h$; with a linear head $h$ grows with the number of groups, so more categories means weaker shrinkage of each, and a collapse needs $\eta$ of order $\sqrt G$. The equivalences are between global minimizers with the penalty in the objective: decoupled weight decay \citep{loshchilov2019decoupled} has other stationary points and a nonlinear head has no closed form, so their raw coverage is an empirical question (\cref{tab:rawcov095}).
+
+\begin{remark}[A common shift does not fix it]\label{rem:global-shift}
+Let groups differ only by a location shift, with i.i.d.\ continuous errors $e$. The predictor locked on $r_{(k)}$ plus a common shift $\delta$ covers a new observation of a group of size $n$ with probability $\pi_n(\delta)=\Prob\{e_0\le e_{(k:n)}+\delta\}$. For $\tau>1-1/n$, $e_{(k:n)}$ is the maximum of $n$ errors, which increases stochastically with $n$, so the shift that solves $\pi_n(\delta)=\tau$ decreases with $n$: one shift leaves small groups under-covered and large ones over-covered.
+\end{remark}
+
+\subsection{The Gaussian prior}\label{app:exact}
+
+\begin{proposition}[Exact posterior]\label{prop:exact}
+Fix $(f,\sigma,s^2)$ and a group with ordered residuals $r_{(1)}\le\dots\le r_{(n)}$, and put $r_{(0)}=-\infty$, $r_{(n+1)}=+\infty$, $I_k=(r_{(k)},r_{(k+1)})$, $\mu_k=h(\tau n-k)$ and $S^0_k=\tau\sum_{j}r_j-\sum_{j\le k}r_{(j)}$ for $k=0,\dots,n$. The marginal likelihood of the group under the ALD density $f_\tau(r;\sigma)=\tau(1-\tau)\sigma^{-1}e^{-\rhot(r)/\sigma}$ is
+\begin{equation}\label{eq:marginal}
+L=\int\prod_{i=1}^{n}f_\tau(r_i-u;\sigma)\,\varphi(u;0,s^2)\,du=\Big(\frac{\tau(1-\tau)}{\sigma}\Big)^{n}\sum_{k=0}^{n}\omega_k,\quad
+\omega_k=e^{\mu_k^2/(2s^2)-S^0_k/\sigma}\Big[\Phi\Big(\tfrac{r_{(k+1)}-\mu_k}{s}\Big)-\Phi\Big(\tfrac{r_{(k)}-\mu_k}{s}\Big)\Big],
+\end{equation}
+and the posterior of $u$ is the mixture, with weights $w_k\propto\omega_k$, of the $\N(\mu_k,s^2)$ distributions truncated to $I_k$.
+\end{proposition}
+
+\begin{proof}
+On $I_k$ exactly $k$ residuals lie below $u$, so $S(u)=(k-\tau n)u+S^0_k$, and completing the square in $-S(u)/\sigma-u^2/(2s^2)$ leaves the kernel of $\N(\mu_k,s^2)$ times $e^{\mu_k^2/(2s^2)-S^0_k/\sigma}$. Integrate over $I_k$ and sum.
+\end{proof}
+
+With $z_k^-=(r_{(k)}-\mu_k)/s$ and $z_k^+=(r_{(k+1)}-\mu_k)/s$, the mean of a truncated normal \citep{johnson1994continuous} gives
+\begin{equation}\label{eq:post-mean}
+M(r;\sigma,s^2)=\sum_{k=0}^{n}w_k\Big[\mu_k+s\,\frac{\varphi(z_k^-)-\varphi(z_k^+)}{\Phi(z_k^+)-\Phi(z_k^-)}\Big],
+\end{equation}
+at a cost of $O(n\log n)$. For $n=1$, \eqref{eq:marginal} is the normal--Laplace density \citep{reed2004double}; the decomposition is the one-dimensional analogue of the orthant decomposition of the Bayesian lasso posterior \citep{hans2009bayesian}.
+
+\begin{corollary}[The mode locks on the sample quantile]\label{prop:mode-full}\label{lem:median}
+The posterior mode $\umode$ is the median of $r_1,\dots,r_n,\mu_0,\dots,\mu_n$ with $\mu_k=h(\tau n-k)$. Hence
+\begin{enumerate}[(i),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item for distinct residuals and $\tau n\notin\Z$, with $k=\lceil\tau n\rceil$, $\ap=k-\tau n$ and $\am=1-\ap$, the mode is the sample quantile $r_{(k)}$ if and only if $-\ap h\le r_{(k)}\le\am h$;
+\item $-n(1-\tau)h\le\umode\le n\tau h$ for every $r$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+The mode minimizes $S(u)+u^2/(2h)$: this is \cref{thm:penalty} with $P(u)=u^2/(2h)$. An order statistic $r_{(j)}$ is the median if and only if $\mu_j\le r_{(j)}\le\mu_{j-1}$, and $\mu_k=-\ap h$, $\mu_{k-1}=\am h$; (ii) is the range of \cref{prop:penalty-full}.
+\end{proof}
+
+Part (ii) is an asymmetry that does not depend on the data: at $\tau=0.95$ the model can move a group nineteen times further up than down, however low its observations are.
+
+\begin{lemma}[Monotone and Lipschitz]\label{lem:lipschitz}
+The posterior mean $M(r)$ and the posterior mode are nondecreasing in each residual and $1$-Lipschitz in the sup norm. Consequently every member $g_\theta$ of \eqref{eq:family} is nondecreasing in each residual, $1$-Lipschitz and vanishes at $r=0$, so that $|g_\theta(r)|\le\|r\|_\infty$.
+\end{lemma}
+
+\begin{proof}
+For $r'\ge r$ componentwise, the ratio of the posterior densities given $r'$ and given $r$ is nondecreasing in $u$, because each $\rhot(r_i-u)-\rhot(r_i'-u)$ is. The posterior given $r'$ thus dominates in the likelihood-ratio order, which implies the usual stochastic order \citep[Section~1.C]{shaked2007stochastic}, so $M(r')\ge M(r)$. For $a\ge0$, the posterior of $u-a$ given $r+a\one$ is the posterior given $r$ under the prior $\N(-a,s^2)$, which is smaller in the same order; hence $M(r+a\one)-a\le M(r)$. If $\|r'-r\|_\infty\le\varepsilon$, the two facts give $|M(r')-M(r)|\le\varepsilon$. A median of finitely many numbers has both properties. A member of \eqref{eq:family} is such a mean composed with a translation, by \cref{thm:duality}, minus its value at zero.
+\end{proof}
+
+\begin{lemma}[Posterior moments]\label{lem:post-bounds}
+For every real shape and every $r$, $\Eg|u-\umode|^q\le s^q\,\E|Z|^q$ for all $q>0$, with $Z\sim\N(0,1)$. In particular $\Varg(u)\le s^2$ and $\Eg(u-\umode)^4\le3s^4$.
+\end{lemma}
+
+\begin{proof}
+With $V(u)=S(u)/\sigma+u^2/(2s^2)$, the posterior density is proportional to $e^{-W(u)}e^{-(u-\umode)^2/(2s^2)}$, where $W(u)=V(u)-(u-\umode)^2/(2s^2)$ is convex and minimal at $\umode$. On $[\umode,\infty)$ the factor $e^{-W}$ is nonincreasing and $(u-\umode)^q$ nondecreasing, so by Chebyshev's association inequality the conditional moment is at most that of $s|Z|$; likewise on the other side. For the variance this is the inequality of \citet{brascamp1976extensions} for a potential with curvature at least $1/s^2$; see \citet{saumard2014log}.
+\end{proof}
+
+\begin{lemma}[Scores and concavity]\label{lem:scores}
+For one group let $f_i$ be the value of the fixed part at $x_i$, $p_i=\Prob_g(u>r_i)$ and $\ell=\log L$. Then
+\[
+\frac{\partial\ell}{\partial f_i}=\frac{\tau-p_i}{\sigma},\qquad\frac{\partial\ell}{\partial\log\sigma}=-n+\frac{\Eg[S(u)]}{\sigma},\qquad\frac{\partial\ell}{\partial\log s^2}=\frac{\Eg[u^2]-s^2}{2s^2},
+\]
+and $\ell$ is concave in $(f_1,\dots,f_n)$, hence in the coefficients of a linear fixed part.
+\end{lemma}
+
+\begin{proof}
+Differentiate $\ell=n\log\{\tau(1-\tau)/\sigma\}+\log\int e^{-S(u)/\sigma}\varphi(u;0,s^2)\,du$ under the integral, which dominated convergence allows because $\rhot$ is Lipschitz. The integrand is log-concave in $(f,u)$ jointly, so its integral over $u$ is log-concave in $f$ by the theorem of \citet{prekopa1973logarithmic}; see \citet{saumard2014log} for a review.
+\end{proof}
+
+\subsection{Marginal likelihood}\label{app:scale}
+
+\begin{theorem}[The marginal-likelihood scale]\label{thm:scale}
+Fix the fixed part and let $(\hat\sigma,\hat s^2)$ be an interior stationary point of $\sum_g\log L_g$. Then $\hat\sigma=N^{-1}\sum_g\Eg[S_g(u)]$ and $\hat s^2=G^{-1}\sum_g\Eg[u^2]$, and for every $\nu\in\R^G$,
+\[
+\hat\sigma\,\kappa(\nu)\le\frac1N\sum_gS_g(\nu_g),\qquad\kappa(\nu)=1-\frac{G}{2N}\Big(1+\frac{1}{G\hat s^2}\sum_g\nu_g^2\Big).
+\]
+In particular $\hat\sigma\le\frac{2}{N}\sum_{g,i}\rhot(r_{gi})$.
+\end{theorem}
+
+\begin{proof}
+The two identities are the stationarity conditions of \cref{lem:scores}. A random variable with density proportional to $e^{-V}$, $V$ convex on $\R$, satisfies $\E V\le\min V+1$ \citep{bobkov2011entropy}. For the posterior of group $g$, with $V_g(u)=S_g(u)/\hat\sigma+u^2/(2\hat s^2)$, this gives $\Eg[S_g]+\frac{\hat\sigma}{2\hat s^2}\Eg[u^2]\le S_g(\nu_g)+\frac{\hat\sigma}{2\hat s^2}\nu_g^2+\hat\sigma$. Sum over $g$ and use the identities. With $\nu=0$, $\kappa(0)=1-G/(2N)\ge1/2$.
+\end{proof}
+
+The first identity extends to random effects the fact that the maximum-likelihood scale of the ALD is the mean check loss. The scale selected by marginal likelihood is thus at most twice the training check loss of the fixed part alone, and a small scale is the order-statistic end:
+
+\begin{proposition}[Locking as $\sigma\to0$]\label{prop:locking}
+Let $p\in(0,1)$ with $pn\notin\Z$. For every $r\in\R^n$ and fixed $s$, $M_p(r;\sigma,s^2)=r_{(\lceil pn\rceil)}+O(\sigma)$ as $\sigma\to0$.
+\end{proposition}
+
+\begin{proof}
+Let $k=\lceil pn\rceil$ and $S(u)=\sum_i\rho_p(r_i-u)$. The slopes of $S$ on the two sides of $r_{(k)}$ are at most $-(pn-k+1)<0$ and at least $k-pn>0$, so by convexity $S(u)-S(r_{(k)})\ge a|u-r_{(k)}|$ with $a=\min\{k-pn,\,pn-k+1\}>0$; and $S$ is $n$-Lipschitz. Write the posterior density as $e^{-\{S(u)-S(r_{(k)})\}/\sigma}\varphi(u;0,s^2)$ up to a constant. The first bound gives $\int|u-r_{(k)}|\,e^{-\{S(u)-S(r_{(k)})\}/\sigma}\varphi\,du\le2\sigma^2\sup\varphi/a^2$, and the second a normalizing constant of at least $2\sigma e^{-n}\inf_{|u-r_{(k)}|\le1}\varphi$ for $\sigma\le1$. Their ratio bounds $|M_p-r_{(k)}|\le\Eg|u-r_{(k)}|$ and is $O(\sigma)$.
+\end{proof}

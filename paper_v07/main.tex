@@ -1,0 +1,213 @@
+% ======================================================================
+%  Hockey-Stick Shrinkage for Few-Shot Quantile Prediction -- v0.7 (30 Nov 2026): the 8-page version.
+%  The version with all the theory in the main body is v0.6 (same folder level); nothing was removed from the
+%  appendix, and the statements that left the body are stated there before their proofs. See LEEME.md.
+%
+%  Structure
+%    main.tex            preamble, macros, title, abstract
+%    numbers.tex         every number quoted in the running text (one macro each)
+%    sec/*.tex           the six sections of the main body (8 pages)
+%    app/*.tex           appendices: notation, proofs and complements, implementation, full results, weights
+%    tables/*.tex        tabulars only; written by scripts/make_tables.py, scripts/fig_theory.py,
+%                        scripts/make_exploratory_tables.py and, while the final run is missing,
+%                        scripts/prov_figures.py (tab_main8.tex)
+%    figures/            a figure appears as soon as its file exists (see \figslot below)
+%
+%  Draft marks
+%    \ph         red   "--"   a number that does not exist yet
+%    \prov{x}    orange       a number from an earlier or partial run: replace it
+%    \provblock{..} orange    a whole table from such a run (counts as one provisional number)
+%    \todo{..}   red          text that is still missing
+%    \figslot    red frame    a figure whose file is not in figures/ yet
+%  \finaltrue below turns every remaining mark into a compilation error.
+%
+%  Style: ICML 2026 (the 2027 files were not published on 29 Nov 2026). For a non-anonymous preprint use
+%  \usepackage[preprint]{icml2026}.
+% ======================================================================
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+\newif\ificmlstyle
+\IfFileExists{icml2026.sty}{\icmlstyletrue}{\icmlstylefalse}
+\ificmlstyle
+  \usepackage{icml2026}
+\else
+  \usepackage[letterpaper,left=0.75in,right=0.75in,top=1in,bottom=1in,columnsep=0.25in]{geometry}
+  \usepackage{times}
+  \usepackage{xcolor}
+  \usepackage[round,authoryear]{natbib}
+  \usepackage{algorithm}
+  \usepackage{algorithmic}
+\fi
+\usepackage{amsmath,amssymb,mathtools,amsthm}
+\usepackage[shortlabels]{enumitem}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+% ---------------- Theorem environments (one counter per section) ----------------
+% Aliased counters so that cleveref prints "Proposition", "Lemma", ... instead of "Theorem".
+\usepackage{aliascnt}
+\newcommand{\sharedtheorem}[2]{%
+  \newaliascnt{#1}{theorem}\newtheorem{#1}[#1]{#2}\aliascntresetthe{#1}}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\sharedtheorem{proposition}{Proposition}
+\sharedtheorem{lemma}{Lemma}
+\sharedtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\sharedtheorem{definition}{Definition}
+\sharedtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\sharedtheorem{remark}{Remark}
+\crefname{proposition}{Proposition}{Propositions}
+\crefname{lemma}{Lemma}{Lemmas}
+\crefname{corollary}{Corollary}{Corollaries}
+\crefname{definition}{Definition}{Definitions}
+\crefname{assumption}{Assumption}{Assumptions}
+\crefname{remark}{Remark}{Remarks}
+
+% ---------------- Notation ----------------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\one}{\mathbf{1}}        % vector of ones
+\newcommand{\N}{\mathcal{N}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Leb}{Leb}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\newcommand{\Eg}{\E_g}             % posterior expectation of u_g
+\newcommand{\Varg}{\Var_g}
+\newcommand{\Covg}{\Cov_g}
+\newcommand{\rhot}{\rho_\tau}      % check (pinball) loss
+\newcommand{\psit}{\psi_\tau}      % its derivative
+\newcommand{\ct}{c_\tau}           % max(tau, 1 - tau)
+\newcommand{\umode}{\hat u}        % posterior mode
+\newcommand{\ap}{a^{+}}
+\newcommand{\am}{a^{-}}
+\newcommand{\Rsk}{\mathcal{R}}     % m-shot risk
+\newcommand{\Rhat}{\widehat{\mathcal{R}}}
+\newcommand{\F}{\mathcal{F}}       % fold of groups
+\newcommand{\mv}{{(-v)}}           % fitted without fold v
+\newcommand{\fs}{f^{\mathrm{s}}}   % fixed part that scores the support
+\newcommand{\fq}{f^{\mathrm{q}}}   % fixed part that scores the query
+\newcommand{\lam}{\lambda}         % shrinkage weight of the linear end
+\newcommand{\glin}{g^{\mathrm{lin}}}
+\newcommand{\Thpost}{\Theta}       % parameter box of the posterior branch
+\newcommand{\Cal}{\mathcal{C}}     % calibration groups
+
+% ---------------- Draft marks ----------------
+\newif\iffinal
+\finalfalse                        % \finaltrue: any remaining mark stops the compilation
+\newcounter{phcount}\newcounter{provcount}\newcounter{todocount}\newcounter{figslotcount}
+\definecolor{provcolor}{RGB}{200,95,0}
+\newcommand{\draftmarkerror}[1]{\PackageError{draft}{A draft mark is left: #1}{Fill it in or set \string\finalfalse.}}
+\newcommand{\ph}[1][--]{\iffinal\draftmarkerror{\string\ph}\fi\stepcounter{phcount}{\color{red}#1}}
+\newcommand{\prov}[1]{\iffinal\draftmarkerror{\string\prov}\fi\stepcounter{provcount}{\color{provcolor}#1}}
+\newcommand{\provblock}[1]{\iffinal\draftmarkerror{\string\provblock}\fi\stepcounter{provcount}{\color{provcolor}#1}}
+\newcommand{\todo}[1]{\iffinal\draftmarkerror{\string\todo}\fi\stepcounter{todocount}%
+  {\color{red}\textbf{[TODO:}~#1\textbf{]}}}
+% \figslot[provisional file]{final file}{width}{height}{what the figure must show}
+\newcommand{\figslotbox}[4]{%
+  \fbox{\parbox[c][#3][c]{\dimexpr#2-2\fboxsep-2\fboxrule\relax}{\centering\footnotesize
+    {\color{red}\textbf{Figure slot}} \texttt{\detokenize{#1}}\\[3pt]#4}}}
+\newcommand{\figslot}[5][]{%
+  \IfFileExists{#2}{\includegraphics[width=#3]{#2}}{%
+    \iffinal\draftmarkerror{figure #2}\fi\stepcounter{figslotcount}%
+    \if\relax\detokenize{#1}\relax
+      \figslotbox{#2}{#3}{#4}{#5}%
+    \else
+      \IfFileExists{#1}{%
+        \includegraphics[width=#3]{#1}\\[1pt]
+        {\scriptsize\color{provcolor}\textbf{Provisional.} #5}}{\figslotbox{#2}{#3}{#4}{#5}}%
+    \fi}}
+\makeatletter
+\AtEndDocument{\immediate\write\@auxout{\string\gdef\string\phtotal{\arabic{phcount}}%
+  \string\gdef\string\provtotal{\arabic{provcount}}\string\gdef\string\todototal{\arabic{todocount}}%
+  \string\gdef\string\figslottotal{\arabic{figslotcount}}}}
+\makeatother
+\providecommand{\phtotal}{?}\providecommand{\provtotal}{?}
+\providecommand{\todototal}{?}\providecommand{\figslottotal}{?}
+% Banner hidden on 30 Nov 2026 at the author's request; to show it again, rename \draftbannerhidden to \draftbanner below.
+\newcommand{\draftbanner}{}
+\newcommand{\draftbannerhidden}{\iffinal\else
+  {\centering\fcolorbox{red}{white}{\parbox{0.92\textwidth}{\centering\small
+    \textbf{Draft v0.7 (8-page version), 30 November 2026.} Experimental numbers are provisional until the run with
+    three fold assignments ends.
+    Empty slots {\color{red}(red ``--'')}: \phtotal. Provisional numbers and tables
+    {\color{provcolor}(orange)}: \provtotal. Open notes {\color{red}[TODO]}: \todototal. Figure slots:
+    \figslottotal.}}\par}\vskip 0.15in\fi}
+
+\input{numbers}
+
+\newcommand{\papertitle}{Hockey-Stick Shrinkage for Few-Shot Quantile Prediction}
+\newcommand{\papertitleplain}{Hockey-Stick Shrinkage for Few-Shot Quantile Prediction}
+\ificmlstyle
+  \icmltitlerunning{Hockey-Stick Shrinkage for Few-Shot Quantile Prediction}
+\fi
+
+\begin{document}
+
+\ificmlstyle
+\twocolumn[
+  \icmltitle{\papertitle}
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Authors}{anon}
+  \end{icmlauthorlist}
+  \icmlaffiliation{anon}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous Author}{anon.email@domain.com}
+  \icmlkeywords{quantile regression, random effects, empirical Bayes, few-shot learning, conformal prediction,
+    high-cardinality categorical features}
+  \vskip 0.2in
+  \draftbanner
+  \vskip 0.1in
+]
+\printAffiliationsAndNotice{}
+\else
+\twocolumn[{\centering{\Large\bfseries \papertitleplain\par}\vskip 0.12in{\normalsize Anonymous Authors\par}%
+  \vskip 0.2in\draftbanner\vskip 0.1in}]
+\fi
+
+% ======================================================================
+\begin{abstract}
+The prediction of a quantile for a category seen only a few times is a few-shot problem. Under the pinball loss, the group effects learned through a posterior mode, as in the Laplace approximations of GPBoost, return an order statistic of the group, and this statistic lies above a fraction $k/(m+1)$ of new responses rather than $\tau$. In this paper, we propose a four-parameter family that comes from the posterior mean of the same model and runs from every order statistic to the shrunken mean of a mixed model. We call it \emph{hockey-stick shrinkage} (HSS). It is trained on the loss of the task, works as a head on any regressor, and is calibrated by support size with finite-sample coverage. \AbstractResults
+\end{abstract}
+
+\input{sec/1_intro}
+\input{sec/2_analysis}
+\input{sec/3_family}
+\input{sec/4_experiments}
+\input{sec/5_related}
+\input{sec/6_conclusion}
+
+\section*{Impact Statement}
+Decisions about entities with little history, such as a new host, a small seller, a worker with a short record or a patient with few visits, can rest on a predicted quantile: a price ceiling, a credit limit, a risk threshold. We show that standard tools are miscalibrated precisely for these entities: for one that has been seen once, a nominal 95\% bound holds about half of the time. Hockey-stick shrinkage corrects this with a distribution-free guarantee in finite samples, and it serves a new entity from its first observation without refitting any model. We therefore expect its main effect to be positive, namely more reliable uncertainty for the long tail of small entities, which current methods serve worst. The guarantee holds on average over the entities with the same number of observations and not for each of them, so applications that affect individuals should still audit coverage in the subgroups that matter.
+
+\ificmlstyle
+\bibliographystyle{icml2026}
+\else
+\bibliographystyle{plainnat}
+\fi
+\bibliography{references}
+
+% ======================================================================
+\clearpage
+\appendix
+\crefalias{section}{appendix}\crefalias{subsection}{appendix}
+\onecolumn
+\input{app/a_proofs_diagnosis}
+\input{app/b_proofs_family}
+\input{app/c_proofs_method}
+\input{app/d_data}
+\input{app/e_implementation}
+\input{app/f_results}
+
+\end{document}

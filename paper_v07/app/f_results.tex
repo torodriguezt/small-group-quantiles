@@ -1,0 +1,104 @@
+% ======================================================================
+\section{Additional Results}\label{app:results}
+
+\todo{Every table of this appendix except \cref{tab:x-bysize,tab:diagnostics} is a skeleton written by \texttt{scripts/make\_tables.py}; it is filled by running the same script with \texttt{-{}-results}.} Here the support sizes go up to $m=10$.
+
+\subsection{Coverage}
+
+\begin{table}[H]
+\centering
+\caption{Raw coverage at $\tau=0.95$ by support size, against $k/(m+1)$.}\label{tab:rawcov095}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/tab_rawcov_095}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Coverage of HSS after the size offset: absolute deviation from $\tau$.}\label{tab:coverage}
+\small
+\input{tables/tab_coverage}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{HSS after the size offset. Left: coverage on the categories of natural size, those with exactly $m+1$ rows (a dash: fewer than $200$ episodes). Centre: share of the episodes whose three fitted quantiles are out of order. Right: reduction of the mean width of the band between the $0.05$ and $0.95$ quantiles over the pooled predictor.}\label{tab:diagnostics}
+\small
+\provblock{\input{tables/tab_diagnostics}}
+\end{table}
+
+\subsection{Accuracy}
+
+\begin{table}[H]
+\centering
+\caption{Reduction of the pinball loss (\%) by support size, including $m=10$. One fold assignment.}\label{tab:x-bysize}
+\small
+\provblock{\input{tables/x_bysize}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Closed-form rules on linear backbones: reduction of the pinball loss (\%). Bottom: cells within one point of the best, and significantly worse or better than HSS.}\label{tab:main}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{tables/tab_main}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Black-box models, $\tau=0.05$: reduction of the pinball loss (\%) by cell. $^\ast$: fewer than 200 groups.}\label{tab:bbsize005}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{tables/tab_bb_size_005}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Black-box models, $\tau=0.5$; as \cref{tab:bbsize005}.}\label{tab:bbsize05}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{tables/tab_bb_size_05}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Black-box models, $\tau=0.95$; as \cref{tab:bbsize005}.}\label{tab:bbsize095}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\input{tables/tab_bb_size_095}
+\end{table}
+
+\subsection{Ablations}
+
+\begin{table}[H]
+\centering
+\caption{Ablations. Top: variants of the family and alternatives; W / B: cells significantly worse / better than HSS. Bottom: share of fits (\%) with backbone A / with the posterior branch.}\label{tab:ablation}
+\small
+\input{tables/tab_ablation_a}
+
+\vspace{6pt}
+\input{tables/tab_ablation_b}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{The family as a head: reduction of the pinball loss (\%) by dataset. $^\dagger$Best black-box model with the category.}\label{tab:backbone}
+\small
+\input{tables/tab_backbone}
+\end{table}
+
+\subsection{Simulation and computing times}
+
+\begin{table}[H]
+\centering
+\caption{Simulation: excess pinball loss over the true quantile ($\times100$), mean (standard error). Cal.\ error: mean absolute coverage error of HSS.}\label{tab:sim}
+\scriptsize
+\input{tables/tab_sim}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Computing times on a laptop with an Intel Core i5-12450H processor (eight cores) and an NVIDIA RTX 3050 graphics card with 4\,GB, eight processes. \todo{memory; whether the networks were trained on the graphics card.}}\label{tab:timing}
+\small
+\input{tables/tab_timing}
+\end{table}

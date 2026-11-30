@@ -1,0 +1,19 @@
+% written by scripts/make_exploratory_tables.py (exploratory runs of 29 Nov 2026); do not edit
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{$\tau=0.05$} & \multicolumn{4}{c}{$\tau=0.5$} & \multicolumn{4}{c}{$\tau=0.95$} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+Design & $\tau{+}\frac cm$ & $p$ & $p{+}\frac cm$ & Mean & $\tau{+}\frac cm$ & $p$ & $p{+}\frac cm$ & Mean & $\tau{+}\frac cm$ & $p$ & $p{+}\frac cm$ & Mean \\
+\midrule
+Gaussian mixed model & +0.01 & +0.01 & -0.00 & -0.05 & +0.12 & +0.05 & +0.03 & -0.01 & +0.07 & +0.05 & +0.04 & -0.01 \\
+ALD errors (shape $0.9$) & +0.15 & +0.04 & -0.03 & +0.30 & +0.42 & -0.01 & -0.01 & +1.58 & +0.05 & +0.04 & -0.01 & +5.02 \\
+Conjugate location--scale & +0.17 & +0.07 & +0.01 & +2.77 & +0.12 & +0.08 & +0.07 & -0.02 & +0.16 & +0.06 & +0.04 & +2.83 \\
+Independent location and scale & +0.13 & +0.38 & +0.04 & +8.85 & +0.23 & +0.23 & +0.23 & +0.51 & +0.15 & +0.45 & +0.05 & +8.98 \\
+Location--scale, contaminated & +0.11 & +0.22 & +0.05 & +3.96 & +0.09 & +0.09 & +0.08 & +1.67 & +0.10 & +0.52 & +0.02 & +10.86 \\
+$t_3$ errors & +1.11 & +0.03 & -0.03 & +2.84 & +0.04 & +0.04 & +0.04 & +3.16 & +1.20 & +0.08 & +0.02 & +2.93 \\
+Skewed errors (Gamma) & +0.14 & +0.70 & +0.06 & +7.95 & +1.65 & +0.10 & +0.03 & +3.74 & +1.75 & -0.03 & -0.03 & +1.41 \\
+Skewed group effects (exponential) & +0.55 & +0.49 & +0.39 & +0.56 & +0.65 & +0.68 & +0.65 & +0.70 & +0.76 & +0.79 & +0.76 & +0.73 \\
+\midrule
+Largest over designs and sizes & +2.22 & +1.91 & +1.44 & +16.80 & +2.74 & +2.87 & +2.35 & +4.72 & +3.34 & +3.34 & +3.31 & +20.32 \\
+\bottomrule
+\end{tabular}

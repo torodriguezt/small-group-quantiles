@@ -1,0 +1,23 @@
+% Written by scripts/prov_figures.py (PROVISIONAL). Do not edit by hand.
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Level $\tau$} & \multicolumn{5}{c}{Dataset} & \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-9}
+ & 0.05 & 0.5 & 0.95 & Airbnb & Wages & AUimport & Vehicles & Rossmann & All \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{Closed-form rules on a linear backbone}} \\
+\quad Mixed model & 18.0 & 31.1 & 20.5 & 19.1 & 6.5 & 46.1 & 11.6 & 31.7 & 23.2 \\
+\quad Two-step rule & 23.4 & 31.5 & 26.3 & 20.3 & 9.6 & 50.4 & 17.3 & 35.8 & 27.0 \\
+\quad Tempered EB & 22.4 & 31.7 & 30.4 & 23.2 & 11.8 & 51.7 & 19.6 & 33.3 & 28.2 \\
+\quad Aurora$^\ddagger$ & 24.6 & 31.5 & 29.1 & 22.8 & 10.4 & 53.8 & 16.5 & 37.1 & 28.4 \\
+\quad $t$ rule$^\ddagger$ & \ph & \ph & \ph & \ph & \ph & \ph & \ph & \ph & \ph \\
+\addlinespace
+\multicolumn{10}{@{}l}{\emph{Category as an input}} \\
+\quad GPBoost, linear$^\dagger$ & 19.6 & 31.5 & 25.3 & 21.2 & 5.1 & 52.6 & 12.9 & 34.3 & 25.4 \\
+\quad CatBoost$^\dagger$ & 19.7 & 25.5 & 21.5 & 13.7 & 11.5 & 33.3 & 23.0 & 27.4 & 22.2 \\
+\quad LightGBM & 22.8 & 34.5 & 24.9 & 15.5 & 10.9 & 52.1 & 21.8 & 33.7 & 27.4 \\
+\quad Embedding net. & 25.5 & 35.6 & 27.3 & 16.2 & 12.0 & 54.0 & 26.3 & 35.6 & 29.5 \\
+\midrule
+HSS & \textbf{28.4} & \textbf{37.4} & \textbf{33.4} & \textbf{23.9} & \textbf{15.3} & \textbf{54.5} & \textbf{30.1} & \textbf{39.3} & \textbf{33.1} \\
+\bottomrule
+\end{tabular}

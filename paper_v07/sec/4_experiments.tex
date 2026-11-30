@@ -1,0 +1,46 @@
+% ======================================================================
+\section{Experiments}\label{sec:experiments}
+
+In this section we evaluate the methods developed in the previous sections. We first examine whether the coverage law of \cref{sec:analysis} holds in practice, we then compare HSS with existing methods on categories observed only a few times, and we finally identify which component of the method accounts for the difference. We use five datasets with a categorical feature of high cardinality (\cref{tab:datasets}): Airbnb listings grouped by host, wages by worker and imports by commodity, all three from the benchmark of \citet{sigrist2023comparison}, used-car listings by model, and daily sales of Rossmann stores. As in the benchmark of \citet{sigrist2023comparison}, every response is a logarithm, which makes prices, wages and sales roughly symmetric. The method itself requires no transformation, and for more details on the data and on simulations with skewed errors and strong heteroscedasticity, both across groups and along a covariate, see \cref{app:data,app:results}. Groups are split into four folds, and each test group provides random episodes with one, two, three or five support observations and one query, at the levels $0.05$, $0.5$ and $0.95$.
+
+\begin{table}[t]
+\centering
+\caption{Datasets: $N$ rows, $G$ categories, $G_1$ share with one row, $G_{\ge k}$ categories with at least $k$ rows, Cov.\ covariates.}\label{tab:datasets}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/tab_datasets}
+\end{table}
+
+We compare HSS with two kinds of methods. The first are closed-form rules that, like ours, predict from the residuals of a linear fit, so they differ from HSS only in how they use the support. The simplest is the predictor of a Gaussian mixed model, whose fixed part is a regression for the mean and which adds the shrunken mean of the category. The two-step rule of \citet{canay2011simple} adds the same shrunken mean to a quantile regression. Tempered empirical Bayes is the posterior mean of the quantile mixed model with a single tuned temperature. Aurora \citep{ignatiadis2023empirical} regresses a held-out observation on the order statistics of the others, and we fit it with the pinball loss. Finally, the $t$ rule is the Bayes rule of a location--scale model (\cref{prop:hyperbola}), a hockey stick with four constants that we train in the same way as our family. The second kind are models that take the category as an input, as is common in machine learning: the linear mixed model of GPBoost with its Laplace approximations \citep{sigrist2022gaussian,nava2026laplace}, LightGBM \citep{ke2017lightgbm} and CatBoost \citep{prokhorenkova2018catboost} with the quantile objective, and a network with an embedding of the category trained with the pinball loss \citep{guo2016entity}. Unlike the rules above, these models have to be refitted to use the observations of a new category, so we refit them with the supports of the test groups. All methods except the two marked in \cref{tab:main8} are scored on the same episodes.
+
+Since a method can lose to another only because it is calibrated worse, we give every method the same calibration as HSS, one conformal offset per support size, so that the comparison is between predictions and not between calibrations. We report how much each method reduces the pinball loss of a pooled predictor, a linear quantile regression that ignores the category. A reduction of $0\%$ means that the method gains nothing from knowing the category, and larger values are better. The reductions are averaged over the combinations of dataset, level and support size with at least $200$ groups, so that every average rests on enough groups. Details are given in \cref{app:data,app:protocol}.
+
+\begin{table*}[t]
+\centering
+\caption{Reduction of the pinball loss over the pooled predictor (\%), by level and dataset. Bold: best. $^\ddagger$Other episodes of the same cells.}\label{tab:main8}
+\small
+\setlength{\tabcolsep}{5pt}
+\provblock{\input{tables/tab_main8}}\\[1pt]
+{\scriptsize\color{provcolor}\textbf{Provisional.} One fold assignment; $^\dagger$and $^\ddagger$from an earlier run with three fold assignments. The $t$ rule has not been run.}
+\end{table*}
+
+We first check the analysis of \cref{sec:analysis} on real data. Before any recalibration, GPBoost follows the law $k/(m+1)$ on Airbnb (\cref{fig:coverage}, right), and so does the exact posterior mode (\cref{tab:rawcov095}). For a host seen once, the $0.95$ and $0.05$ quantiles of GPBoost lie above \NumHookGPB\% and \NumHookGPBLow\% of the new prices, both close to the one half of a single observation. The other datasets agree: the $0.95$ quantile of GPBoost covers \RawGpbTwo, \RawGpbThree{} and \RawGpbFive{} of the queries with two, three and five observations, where an order statistic gives $0.67$, $0.75$ and $0.83$ (\cref{tab:rawcov095}). The embedding network, which is trained with a tuned weight decay and early stopping and is therefore not the minimizer of \cref{prop:one-objective}, does not follow this law: with one observation its $0.95$ quantile covers \RawEmbOne{} of the queries. After calibration, the coverage of HSS deviates from $\tau$ by \CovMeanDev{} on average (\cref{tab:coverage}). The second part of \cref{thm:coverage}, which covers a new observation of a category already in the data, assumes that the size of a category carries no information. We check it on the categories with exactly $m+1$ observations, which have $m$ of them when a new one arrives: their coverage deviates from $\tau$ by \NatCovDev{} on average (\cref{tab:diagnostics}). Each level is trained separately, yet the three fitted quantiles of an episode are out of order in only \CrossFam\% of the episodes, against \CrossEmb\% for the embedding network. The band between the $0.05$ and $0.95$ quantiles contains \BandCov{} of the queries for every method, and that of HSS is \BandFam\% narrower than the band of the pooled predictor, against \BandEmb\% for the embedding network.
+
+\begin{figure}[t]
+\centering
+\figslot[figures/provisional/fig_bars_prov.pdf]{figures/fig_bars.pdf}{\columnwidth}{2.0in}{One fold assignment; GPBoost and CatBoost are missing from that run.}
+\caption{Reduction of the pinball loss over the pooled predictor, by number of observations of the category.}
+\label{fig:bars}
+\end{figure}
+
+\Cref{tab:main8} reports the loss of the calibrated predictors. HSS reduces the loss of the pooled predictor by \FamMean\% on average, against \EmbMean\% for the embedding network, \AurMean\% for Aurora, \LgbMean\% for LightGBM and \GpbMean\% for GPBoost, and its reduction is the largest at every level and in every dataset. Its margin over the embedding network is wider at the extreme levels, \EmbGainLow{} and \EmbGainHigh{} points at $0.05$ and $0.95$, than at the median, where it is \EmbGainMid. \Cref{fig:bars} shows that the advantage holds for every support size up to five; with ten observations per category the embedding network is ahead (\cref{tab:x-bysize}). The remaining closed-form rules and a simulation with known quantiles are reported in \cref{app:results}.
+
+\begin{table}[t]
+\centering
+\caption{Two backbones crossed with two heads: reduction of the pinball loss (\%), by level and averaged over the two tail levels ($0.05$, $0.95$) and over all three. The linear backbone with the shrunken mean is the two-step rule of \cref{tab:main8}.}\label{tab:headbackbone}
+\small
+\setlength{\tabcolsep}{4pt}
+\provblock{\input{tables/tab_headbackbone}}
+\end{table}
+
+HSS combines a regressor with a rule for the category, and \cref{tab:headbackbone} separates their contributions by crossing two backbones with two heads. The family improves on the shrunken mean by about \HeadGainAll{} points on either backbone, and boosted trees improve on the linear fit by about \BackGainAll{} points with either head, so the two gains are roughly additive. They arise at different levels, however. At the median, where the best rule is close to a line, most of the gain comes from the backbone. In the tails, where the best rule is a hockey stick, it comes from the family, which adds \HeadGainTails{} points, and \HeadGainHigh{} at the level $0.95$, against \BackGainTails{} for the backbone. The trees alone, without the observations of the category, gain only \BackboneAlone\%. Selecting the backbone by the training criterion, as HSS does, performs as well as always using the trees.

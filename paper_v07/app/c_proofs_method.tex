@@ -1,0 +1,170 @@
+% ======================================================================
+\section{Proofs for the Method (\cref{sec:method})}\label{app:method}
+
+\subsection{The family as implemented}\label{app:members}
+The proofs cover slightly more than \cref{def:family}. \emph{Two regressors.} The support may be summarized on the residuals of one regressor, $r_i=y_i-\fs(x_i)$, and the query predicted with another, $\hat q(x_0)=\fq(x_0)+g_\theta(r)+\delta_m$; a backbone is the pair $(\fs,\fq)$, and \cref{def:family} takes $\fs=\fq=f$. \emph{Linear branch.} The shrunken mean $\glin_\gamma(r)=\frac{m\gamma}{1+m\gamma}\,\bar r$, $\gamma>0$, is the predictor of a Gaussian mixed model with variance ratio $\gamma$ and, at each size, the limit $s\to\infty$ of \eqref{eq:family}. We keep it as a separate one-parameter branch, so that the parameter set $\Theta$ of \eqref{eq:family}, a box in $(p,c,\log s,\log\kappa)$, is compact; the branch with the smaller criterion \eqref{eq:train} is used. In \eqref{eq:family}, $M_{p_m}(0;s/\kappa,s^2)=s\,\xi_m(\kappa;p_m)$ by \cref{thm:two-ends-full}(b). The mode of a member locks onto $r_{(\lceil pm+c\rceil)}$, so $p$ is the order statistic the rule follows as the support grows and $c$ shifts its rank at every size. \Cref{tab:members} lists the predictors that the family contains.
+
+\begin{table}[H]
+\centering
+\caption{Members of the family for a support of size $m$. $^\dagger$For $pm+c\notin\Z$.}\label{tab:members}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Predictor & Parameters & Rule \\
+\midrule
+Pooled & $\kappa\to0$ & $0$ \\
+Order statistic$^\dagger$ & $\kappa\to\infty$ & $r_{(\lceil pm+c\rceil)}$ \\
+Empirical Bayes mean & $(\tau,\ 0,\ \hat s,\ \hat s/\hat\sigma)$ & \eqref{eq:family} \\
+Tempered EB, temperature $t$ & $(\tau,\ 0,\ \hat s,\ \hat s/(t\hat\sigma))$ & \eqref{eq:family} \\
+Mixed-model predictor & $\glin_\gamma$ & $\frac{m\gamma}{1+m\gamma}\,\bar r$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Coverage}\label{app:crossfit}
+
+\Cref{thm:coverage} is proved in the following setting. The groups are split at random into $V$ folds $\F_1,\dots,\F_V$, independently of the data. For a support size $m$, the calibration set $\Cal$ consists of $K$ groups of $\F_v$ with at least $m+1$ observations, chosen without using their observations; the backbone, the trained parameters and the selected branch and backbone are functions of the other folds. Each group of $\Cal$ contributes one episode drawn uniformly at random and the score $y_0-\fq(x_0)-g_{\hat\theta}(r)$, and $\hat\delta_m$ is the $\lceil\tau(K+1)\rceil$-th smallest score ($+\infty$ if this rank exceeds $K$). The first claim concerns a group of $\F_v\setminus\Cal$ with at least $m+1$ observations and an episode drawn uniformly at random from it; the second, a new observation of a group of $\F_v$ with exactly $m$ observations, all of them used as support, under the following assumption.
+
+\begin{assumption}\label{ass:exch}
+Given the sizes, the observations of each group, present and future, are the first terms of an infinite exchangeable sequence whose law does not depend on the sizes.
+\end{assumption}
+
+The first claim needs no assumption on the group sizes nor on the dependence within a group: calibration and test episodes are drawn in the same way from the same population. The second is the statement a user needs when the $m$ observations are all there is, and it requires that the size of a group carry no information about its responses \citep{hoffman2001within,seaman2014review}; the simulation measures what happens otherwise (last column of \cref{tab:sim}).
+
+\begin{lemma}[Rank]\label{lem:rank}
+Let $S_0,S_1,\dots,S_K$ be exchangeable real random variables, $j=\lceil\tau(K+1)\rceil$, and $S_{(j)}$ the $j$-th smallest of $S_1,\dots,S_K$, with $S_{(j)}=+\infty$ if $j>K$. Then $\Prob(S_0\le S_{(j)})\ge\tau$, and if ties have probability zero, $\Prob(S_0\le S_{(j)})\le\tau+1/(K+1)$.
+\end{lemma}
+
+\begin{proof}
+Without ties the rank of $S_0$ among the $K+1$ variables is uniform, so the probability is $j/(K+1)\in[\tau,\tau+1/(K+1))$, and ties only make the event more likely; see \citet{vovk2005algorithmic,lei2018distribution,angelopoulos2023conformal}.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:coverage}]
+Fix $v$ and $m$, and condition on the folds, on the data outside $\F_v$ and on the set $\mathcal G_m$ of the groups of $\F_v$ with at least $m+1$ observations. The backbone and the trained member are then fixed, and the score is a fixed function of the $m+1$ observations of an episode. \emph{Random episode.} The groups of $\mathcal G_m$ are i.i.d.\ and each contributes an episode drawn uniformly at random, so the scores of the calibration groups and of the test group are i.i.d.; $y_0\le\hat q(x_0)$ if and only if the test score is at most $\hat\delta_m$, and \cref{lem:rank} gives both bounds. No assumption on the law within a group is used: the random draw of the episode is part of the probability. \emph{Deployment.} Under \cref{ass:exch}, $m+1$ observations drawn at random from a group of $\mathcal G_m$, the last one as query, have the law of the first $m+1$ terms of the exchangeable sequence, and so do the $m$ observations of a group with exactly $m$ observations followed by a new one; the scores are again i.i.d.
+\end{proof}
+
+\begin{proposition}[Coverage given the calibration groups]\label{prop:pac}
+For the first claim of \cref{thm:coverage}, suppose that the scores have a continuous distribution given the other folds and that $j=\lceil\tau(K+1)\rceil\le K$. Then the coverage of a new test episode given the other folds and the calibration groups has the $\mathrm{Beta}(j,K+1-j)$ distribution. Hence, for every $\varepsilon>0$, it is at least $\tau-\varepsilon$ with probability at least $1-e^{-2K\varepsilon^2}$.
+\end{proposition}
+
+\begin{proof}
+Given the other folds the scores are i.i.d.\ with a continuous distribution function $F$, and the coverage given the calibration groups is $F(S_{(j)})$, the $j$-th order statistic of $K$ uniform variables \citep{vovk2012conditional,angelopoulos2023conformal}. The tail bound is Hoeffding's inequality for $\Prob\{\mathrm{Bin}(K,\tau-\varepsilon)\ge j\}$.
+\end{proof}
+
+This is \cref{cor:kn1} with the $K$ calibration groups in the place of the $n$ observations of one group. For $\tau=0.95$ the central $90\%$ range of the coverage of the calibrated rule is $[0.911,0.980]$ with $K=100$ calibration groups, $[0.928,0.969]$ with $300$ and $[0.938,0.961]$ with $1000$, which says how many groups a cell needs.
+
+\begin{remark}[Scope]\label{rem:scope}
+The evaluation of \cref{sec:experiments} draws several episodes per test group; the bounds hold for each, hence for their average. Scores are not pooled across folds, which would give at best guarantees of the CV+ type \citep{barber2021predictive}. With fewer than $\tau/(1-\tau)$ calibration groups the offset is infinite; in the simulation the sizes with fewer than $100$ calibration groups per fold share one offset, which \cref{thm:coverage} does not cover. The offsets are a calibration within the cells of a partition of the test points by support size, a special case of the framework of \citet{gibbs2023conformal}.
+\end{remark}
+
+\subsection{Oracle inequality}\label{app:oracle}
+
+\begin{lemma}[Excess pinball risk]\label{lem:pinball}
+Let $Y$ have a distribution function $F$ and let $q$ be a $\tau$-quantile of $Y$. Then $\Delta(\varepsilon)=\E\{\rhot(Y-q-\varepsilon)-\rhot(Y-q)\}=\int_0^\varepsilon\{F(q+t)-\tau\}\,dt$ and $0\le\Delta(\varepsilon)\le\ct|\varepsilon|$. If $F$ has a density bounded by $\bar f$, then $\Delta(\varepsilon)\le\frac12\bar f\varepsilon^2$.
+\end{lemma}
+
+\begin{proof}
+This is Knight's identity \citep{knight1998limiting}; see \citet{koenker2005quantile}. The integrand has the sign of $t$ and is bounded by $\ct$, and by $\bar f|t|$ when the density is bounded.
+\end{proof}
+
+\begin{lemma}[Derivatives in the parameters]\label{lem:param}
+For fixed $r\in\R^m$, $M_q(r;\sigma,s^2)$ is continuously differentiable in the shape $q\in\R$ and in $(\log\sigma,\log s^2)$. With $S_q(u)=\sum_i\rho_q(r_i-u)$ and the posterior of shape $q$,
+\[
+\frac{\partial M_q}{\partial q}=\frac{m}{\sigma}\Varg(u),\qquad
+\frac{\partial M_q}{\partial\log\sigma}=\frac{\Covg(u,S_q(u))}{\sigma},\qquad
+\frac{\partial M_q}{\partial\log s^2}=\frac{\Covg(u,u^2)}{2s^2},
+\]
+and, with $\bar q=\max\{|q|,|1-q|\}$,
+\[
+0<\frac{\partial M_q}{\partial q}\le mh,\qquad\Big|\frac{\partial M_q}{\partial\log\sigma}\Big|\le m\bar qh,\qquad
+\Big|\frac{\partial M_q}{\partial\log s^2}\Big|\le\|r\|_\infty+m\bar qh+\tfrac{\sqrt3}{2}\,s.
+\]
+Consequently, on $\Theta=[\underline p,\bar p]\times[-\bar c,\bar c]\times[\underline s,\bar s]\times[\underline\kappa,\bar\kappa]$ and for $\|r\|_\infty\le B$, the map $(p,c,\log s,\log\kappa)\mapsto g_\theta(r)$ is Lipschitz for the Euclidean norm with constant
+\[
+L_m=(m+1+8m\bar Q)\,\bar s\,\bar\kappa+2B+2\sqrt3\,\bar s,\qquad\bar Q=\max\{|\underline p|,|\bar p|,|1-\underline p|,|1-\bar p|\}+\bar c.
+\]
+\end{lemma}
+
+\begin{proof}
+The logarithm of the posterior density has derivatives $-m(\bar r-u)/\sigma$ in $q$, $S_q(u)/\sigma$ in $\log\sigma$ and $u^2/(2s^2)$ in $\log s^2$, so each derivative of $M_q$ is the posterior covariance of $u$ with that function. The bounds follow from \cref{lem:post-bounds}, from the Lipschitz constant $m\bar q$ of $S_q$ and from $|\umode|\le\max\{\|r\|_\infty,m\bar qh\}$, the mode being the median of the residuals and of the centers $h(qm-k)$ (\cref{prop:mode-full,thm:duality}); for the last one write $\Covg(u,u^2)=\Covg(u,(u-\umode)^2)+2\umode\Varg(u)$. In \eqref{eq:family}, $q=p+c/m$, $\log\sigma=\log s-\log\kappa$, $\log s^2=2\log s$ and $h=s\kappa$, and the term subtracted is the same function at $r=0$. The chain rule gives $|\partial g_\theta/\partial p|\le mh$, $|\partial g_\theta/\partial c|\le h$, $|\partial g_\theta/\partial\log\kappa|\le2m\bar Qh$ and $|\partial g_\theta/\partial\log s|\le2m\bar Qh+2\{B+2m\bar Qh+\sqrt3s\}$, whose sum is at most $L_m$.
+\end{proof}
+
+For the statement, fix a finite set $\mathcal M$ of support sizes with weights $w_m>0$ that sum to one, and $J$ backbones $(\fs_c,\fq_c)$ that do not depend on the training groups. For $m\in\mathcal M$ let $\mathcal G_m$ be the set of training groups with at least $m+1$ observations and $G_m$ their number. A group of $\mathcal G_m$ gives a uniformly random ordered subset of $m+1$ of its observations and, for each backbone, the residuals $a_{ci}=y_i-\fs_c(x_i)$ and $q_{ci}=y_i-\fq_c(x_i)$, $i=0,\dots,m$. A \emph{candidate} $\vartheta$ is a backbone together with a member of the posterior branch, $\theta\in\Theta$, or of the linear branch, $\gamma\in[\underline\gamma,\bar\gamma]$; it defines a rule $g_\vartheta$ at every support size, and $\mathcal H$ is the set of candidates. For an offset $\alpha$,
+\[
+\Rsk_m(\vartheta,\alpha)=\E\,\rhot\big(q_{c0}-g_\vartheta(a_{c,1:m})-\alpha\big),\qquad
+\Rhat_m(\vartheta,\alpha)=\frac1{G_m}\sum_{g\in\mathcal G_m}\frac1{m+1}\sum_{i=0}^{m}\rhot\big(q_{g,ci}-g_\vartheta(a_{g,c,-i})-\alpha\big),
+\]
+where the expectation is for a group with at least $m+1$ observations and $a_{g,c,-i}$ are the support residuals of group $g$ without the $i$-th one. With
+\[
+\Rsk^\ast(\vartheta)=\sum_{m\in\mathcal M}w_m\min_\alpha\Rsk_m(\vartheta,\alpha),\qquad
+\Rhat^\ast(\vartheta)=\sum_{m\in\mathcal M}w_m\min_\alpha\Rhat_m(\vartheta,\alpha),
+\]
+$\Rhat^\ast$ is the criterion \eqref{eq:train}, and $\hat\alpha_m$ denotes a minimizer of $\Rhat_m(\hat\vartheta,\cdot)$.
+
+\begin{theorem}[Oracle inequality, full statement]\label{thm:oracle-full}
+Let the training groups be i.i.d., let $|a_{ci}|\le B$ and $|q_{ci}|\le B$ almost surely, and put $D=2B$.
+\begin{enumerate}[(a),leftmargin=*]
+\item \emph{Uniform deviation.} For every $x>0$, with probability at least $1-2|\mathcal M|e^{-x}$, for every $m\in\mathcal M$,
+\[
+\sup_{\vartheta\in\mathcal H,\ |\alpha|\le D}\big|\Rhat_m(\vartheta,\alpha)-\Rsk_m(\vartheta,\alpha)\big|\le\Delta_{G_m}(x)
+:=\ct D\Big[\sqrt{\frac{2\{x+\log(2J)+5\log(1+A_m\sqrt{G_m})\}}{G_m}}+\frac{2}{\sqrt{G_m}}\Big],
+\]
+where $A_m=\max\{2,2L_m\ell/D\}$, $L_m$ is the constant of \cref{lem:param} and $\ell=\max\{\bar p-\underline p,2\bar c,\log(\bar s/\underline s),\log(\bar\kappa/\underline\kappa)\}$.
+\item \emph{Oracle inequality.} On that event, let $\hat\vartheta$ and $\vartheta^\circ$ be candidates, both possibly depending on the data, such that $\Rhat^\ast(\hat\vartheta)\le\Rhat^\ast(\vartheta^\circ)+\epsilon_{\rm opt}$. Then
+\[
+\Rsk^\ast(\hat\vartheta)\le\Rsk^\ast(\vartheta^\circ)+2\sum_{m\in\mathcal M}w_m\Delta_{G_m}(x)+\epsilon_{\rm opt},
+\]
+and $\Rsk_m(\hat\vartheta,\hat\alpha_m)\le\min_\alpha\Rsk_m(\hat\vartheta,\alpha)+2\Delta_{G_m}(x)$ for every $m\in\mathcal M$. In particular an exact minimizer of \eqref{eq:train} over $\mathcal H$ satisfies $\Rsk^\ast(\hat\vartheta)\le\inf_{\mathcal H}\Rsk^\ast+2\sum_mw_m\Delta_{G_m}(x)$.
+\item \emph{Calibration.} For a support size $m$, let $\hat\delta_m$ be the $\lceil\tau(K+1)\rceil$-th smallest of the scores $q_{c0}-g_{\hat\vartheta}(a_{c,1:m})$ of $K\ge\tau/(1-\tau)$ i.i.d.\ groups with at least $m+1$ observations, independent of the training groups. For every $x>0$, with probability at least $1-2e^{-x}$ given the training groups,
+\[
+\Rsk_m(\hat\vartheta,\hat\delta_m)\le\min_{\alpha}\Rsk_m(\hat\vartheta,\alpha)+2D\Big(\sqrt{\frac{x}{2K}}+\frac1K\Big).
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By \cref{lem:lipschitz}, $|g_\vartheta(a)|\le\|a\|_\infty\le B$, so every error lies in $[-D,D]$, and so do the minimizing offsets; for $|\alpha|\le D$ the loss of an episode lies in $[0,2\ct D]$.
+
+(a) For a fixed candidate and offset, the group terms of $\Rhat_m$ are i.i.d.\ in $[0,2\ct D]$ with mean $\Rsk_m$, because the $m+1$ observations are in uniformly random order, and the inequality of \citet{hoeffding1963probability} applies. The losses are $\ct$-Lipschitz in the error, hence Lipschitz in $(\theta,\alpha)$ by \cref{lem:param}: a grid with mesh $\varrho/(2L_m)$ in the four coordinates of $\theta$ and $\varrho$ in $\alpha$ has at most $(1+A_mD/\varrho)^5$ points and approximates every loss within $\ct\varrho$; the linear branch needs a grid in two dimensions. A union bound over the grid, the $2J$ pairs of branch and backbone and the sizes, with $\varrho=D/\sqrt{G_m}$, gives (a). This is the standard argument for classes that are Lipschitz in a finite-dimensional parameter \citep[Theorem~2.7.11]{vandervaart1996weak}.
+
+(b) On the event of (a) the convex functions $\Rhat_m(\vartheta,\cdot)$ and $\Rsk_m(\vartheta,\cdot)$ differ by at most $\Delta_{G_m}$ on $[-D,D]$, where both attain their minima, so $|\Rhat^\ast-\Rsk^\ast|\le\sum_mw_m\Delta_{G_m}$ uniformly over the candidates. Hence $\Rsk^\ast(\hat\vartheta)\le\Rhat^\ast(\hat\vartheta)+\sum_mw_m\Delta_{G_m}\le\Rhat^\ast(\vartheta^\circ)+\epsilon_{\rm opt}+\sum_mw_m\Delta_{G_m}\le\Rsk^\ast(\vartheta^\circ)+\epsilon_{\rm opt}+2\sum_mw_m\Delta_{G_m}$, and the same chain at one size gives the claim on $\hat\alpha_m$.
+
+(c) Given the training groups the scores are i.i.d.\ with a distribution function $F$ supported on an interval of length $2D$. By the Dvoretzky--Kiefer--Wolfowitz inequality \citep{massart1990tight}, $\sup_t|F_K(t)-F(t)|\le\epsilon$ with probability at least $1-2e^{-2K\epsilon^2}$, and then $F(\hat\delta_m)\ge\tau-\epsilon$ and $F(\hat\delta_m^-)\le\tau+\epsilon+1/K$. By \cref{lem:pinball} the excess risk of $\hat\delta_m$ over a $\tau$-quantile $\delta^\ast$ of $F$ is the integral of $|F-\tau|$ between them, at most $2D(\epsilon+1/K)$. Take $\epsilon=\{x/(2K)\}^{1/2}$.
+\end{proof}
+
+\begin{corollary}[Oracle inequality, one backbone]\label{thm:oracle}
+Let $\Rsk(\theta)=|\mathcal M|^{-1}\sum_{m\in\mathcal M}\min_{\delta}\E\rhot(r_0-g_\theta(r)-\delta)$ be the risk of a member with its best offsets. Fix a backbone with residuals bounded by $B$ and let the training groups be i.i.d., at least $G\ge3$ of them with more than $m$ observations for each $m\in\mathcal M$. Let $\hat\theta$ attain the minimum of \eqref{eq:train} up to an optimization error $\epsilon_{\rm opt}\ge0$. There is a constant $C$ that depends only on $(B,\Theta,\mathcal M,\tau)$ such that, for every $x>0$, with probability at least $1-2|\mathcal M|e^{-x}$,
+\[
+\Rsk(\hat\theta)\le\inf_{\theta\in\Theta}\Rsk(\theta)+\epsilon_{\rm opt}+C\sqrt{\frac{\log G+x}{G}} .
+\]
+\end{corollary}
+
+\begin{proof}
+It is part (b) of \cref{thm:oracle-full} with $J=1$ and $w_m=1/|\mathcal M|$, applied to every $\vartheta^\circ\in\Theta$. For $G_m\ge3$, $\log(1+A_m\sqrt{G_m})\le\log(2A_m)+\frac12\log G_m$ and $\log G_m\ge1$, so $2\Delta_{G_m}(x)\le C\{(\log G_m+x)/G_m\}^{1/2}$ with $C$ a function of $(B,\Theta,\mathcal M,\tau)$; and $t\mapsto(\log t+x)/t$ decreases on $[e,\infty)$, so $G_m$ can be replaced by its lower bound $G$.
+\end{proof}
+
+\begin{remark}[Comparators and variants]\label{rem:comparators}
+\emph{Comparators.} On a backbone whose residuals come from a fit with scales $(\hat\sigma,\hat s)$, tempered empirical Bayes with temperature $t$ is the candidate $(\tau,0,\hat s,\hat s/(t\hat\sigma))$ at every support size; it is random, which part (b) allows. The mixed-model predictor with variance ratio $\gamma$ is the linear candidate $\gamma$. The order statistics $r_{(\lceil pm+c\rceil)}$ and the pooled predictor are limits of candidates as $\kappa\to\infty$ and $\kappa\to0$ (\cref{thm:two-ends-full}), approached within the box up to an error that vanishes as the box grows. \emph{One member per size.}\label{rem:persize} With $\mathcal M=\{m\}$ the theorem compares with the best member of that size, at the price of four parameters per size. \emph{Fitted backbones.}\label{rem:samefolds} If the backbone is fitted on the training groups, every loss moves by at most $2\ct$ times its distance to a fixed reference (\cref{thm:blackbox}), which adds $4\ct(\bar\varepsilon_{\rm train}+\bar\varepsilon_{\rm new})$ to the bound. \emph{Unbounded residuals.} With finite first moments only, the envelope $|g_\vartheta(a)|\le\|a\|_\infty$ and a uniform law of large numbers \citep[Lemma~2.4]{newey1994large} give the consistency of the criterion.
+\end{remark}
+
+\subsection{Learned backbones}\label{app:learned}
+
+Let $(\fs,\fq)$ be a reference backbone, for instance the population limit of a learner, and $(\hat f^{\mathrm s},\hat f^{\mathrm q})$ a learned one. Write $\Delta^{\mathrm s}=\hat f^{\mathrm s}-\fs$, $\Delta^{\mathrm q}=\hat f^{\mathrm q}-\fq$ and, for a group $g$, $\varepsilon_g=\max_{i}\max\{|\Delta^{\mathrm s}(x_{gi})|,|\Delta^{\mathrm q}(x_{gi})|\}$.
+
+\begin{theorem}[Learned backbones]\label{thm:blackbox}
+Let $g$ be a rule that is $1$-Lipschitz in the sup norm, as every member of the family is (\cref{lem:lipschitz}), and $\delta$ an offset.
+\begin{enumerate}[(a),leftmargin=*]
+\item For a support and a query of group $g$, the predictions \eqref{eq:predictor} with the learned and with the reference backbone differ by at most $2\varepsilon_g$, and their pinball losses by at most $2\ct\varepsilon_g$.
+\item The criterion \eqref{eq:train} computed with the learned and with the reference backbone differ by at most $2\ct\bar\varepsilon$, uniformly over the family, where $\bar\varepsilon$ is the mean of $\varepsilon_g$ over the episodes of each support size, averaged over the sizes with the weights of the criterion. A minimizer $\hat\vartheta$ of the criterion with the learned backbone satisfies $\Rhat^{f}(\hat\vartheta)\le\inf\Rhat^{f}+4\ct\bar\varepsilon$, where $\Rhat^f$ is the criterion with the reference backbone.
+\item If the covariates have a common marginal distribution $P_X$, $n_g\le\bar n$, and the learned backbone is cross-fitted by groups, so that its value at every row of a group of fold $v$ is the prediction of a model trained without that fold, then
+$\E\varepsilon_g\le\bar n\max_v\E\big\{\|\hat f^{\mathrm s,\mv}-\fs\|_{L^1(P_X)}+\|\hat f^{\mathrm q,\mv}-\fq\|_{L^1(P_X)}\big\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) The support residuals with the two backbones differ by $-\Delta^{\mathrm s}(x_{gi})$, so the two values of the rule differ by at most $\max_i|\Delta^{\mathrm s}(x_{gi})|$, and the predictions of the query by $|\Delta^{\mathrm q}(x_0)|$; $\rhot$ is $\ct$-Lipschitz. (b) Average (a) over the episodes of each size; the bound does not depend on the candidate nor on the offset, so it passes to the minimum over the offset and to the weighted sum over the sizes. Then $\Rhat^f(\hat\vartheta)\le\Rhat^{\hat f}(\hat\vartheta)+2\ct\bar\varepsilon\le\Rhat^{\hat f}(\vartheta)+2\ct\bar\varepsilon\le\Rhat^f(\vartheta)+4\ct\bar\varepsilon$ for every candidate $\vartheta$. (c) $\varepsilon_g\le\sum_i\{|\Delta^{\mathrm s}(x_{gi})|+|\Delta^{\mathrm q}(x_{gi})|\}$, and under cross-fitting by groups $x_{gi}$ is independent of the model that predicts it, so $\E|\Delta^{\mathrm s}(x_{gi})|=\E\|\hat f^{\mathrm s,\mv}-\fs\|_{L^1(P_X)}$, and likewise for the query part.
+\end{proof}
+
+\begin{remark}[Why the folds must be groups]\label{rem:nested}
+Part (c) is where cross-fitting by groups is used. With folds of rows, a learner that can identify the group from the covariates absorbs part of the group effect, and the response left out by \eqref{eq:train} enters the residuals of the other rows of its group. This is the group analogue of cross-fitting in double machine learning \citep{chernozhukov2018double}. For \cref{thm:coverage} everything used for fold $v$ must be a function of the other folds; with a flexible learner the residuals that enter \eqref{eq:train} must also be out of sample, which we obtain by cross-fitting by groups inside the fitting folds, with an inner split in three parts.
+\end{remark}

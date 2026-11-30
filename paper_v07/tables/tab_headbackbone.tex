@@ -1,0 +1,23 @@
+% Written by scripts/prov_figures.py (PROVISIONAL). Do not edit by hand.
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Level $\tau$} & \multicolumn{2}{c}{Average} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-6}
+ & 0.05 & 0.5 & 0.95 & tails & all \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Backbone: boosted trees at level $\tau$}} \\
+\quad alone & 3.9 & 8.0 & 4.8 & 4.4 & 5.6 \\
+\quad + shrunken mean & 25.5 & 36.5 & 27.7 & 26.6 & 29.9 \\
+\quad + family & 28.3 & 37.5 & 33.3 & 30.8 & 33.0 \\
+\quad head: family $-$ mean & $+2.8$ & $+1.0$ & $+5.6$ & $+4.2$ & $+3.1$ \\
+\addlinespace
+\multicolumn{6}{@{}l}{\emph{Backbone: linear}} \\
+\quad + shrunken mean & 23.4 & 31.5 & 26.3 & 24.8 & 27.0 \\
+\quad + family & 25.1 & 33.3 & 31.9 & 28.5 & 30.1 \\
+\quad head: family $-$ mean & $+1.7$ & $+1.8$ & $+5.6$ & $+3.7$ & $+3.1$ \\
+\addlinespace
+\multicolumn{6}{@{}l}{\emph{Effect of the backbone: trees $-$ linear}} \\
+\quad with the shrunken mean & $+2.1$ & $+5.0$ & $+1.4$ & $+1.8$ & $+2.9$ \\
+\quad with the family & $+3.2$ & $+4.2$ & $+1.4$ & $+2.3$ & $+2.9$ \\
+\bottomrule
+\end{tabular}

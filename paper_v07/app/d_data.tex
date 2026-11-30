@@ -1,0 +1,29 @@
+% ======================================================================
+\section{Data}\label{app:data}
+
+\subsection{Sources and preprocessing}\label{app:sources}
+
+The descriptions below were checked against the preparation code and the prepared files.
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \emph{Airbnb, Wages, AUimport.} The files \texttt{airbnb.csv.gz}, \texttt{wages.csv.gz} and \texttt{au\_anual\_import\_commodity.csv.gz} of the repository of \citet{sigrist2023comparison}, unchanged. Their origins, as stated there: the Airbnb listings were collected by \citet{rezazadeh2019airbnb}; the wages are the National Longitudinal Survey of Young Women (\texttt{nlswork}); the imports come from UNdata, which may be redistributed with attribution. Responses: the logarithm of the price and of the wage, both already in the files, and the logarithm of the trade value. Groups: host, person and commodity. Numeric columns are used as they are. Text columns are one-hot coded after merging the levels with fewer than $\max(50,N/1000)$ rows, with at most $30$ levels each; identifiers and the name and code of the commodity are dropped.
+\item \emph{Vehicles.} Used-car listings scraped from Craigslist, distributed on Kaggle as ``Used Cars Dataset'' (file \texttt{vehicles.csv}). We keep prices between $1{,}000$ and $150{,}000$ dollars, model years from $1995$ and odometers between $100$ and $400{,}000$, and remove reposted listings (same price, year, odometer, model and state). Group: manufacturer and model. Response: logarithm of the price. Covariates: age and its square, logarithm of the odometer, and indicators of manufacturer, condition, cylinders, fuel, title status, transmission, drive, body type and state, with levels of fewer than $200$ rows merged. \todo{state the version of the file and its licence as given on the dataset page.}
+\item \emph{Rossmann.} The training file of the Kaggle competition ``Rossmann Store Sales'' and its table of stores, which we do not redistribute. Open days with positive sales, at most $120$ random days per store. Group: store. Response: logarithm of the sales. Covariates: the two promotion indicators, state and school holidays, logarithm of one plus the distance to the nearest competitor, a linear trend, and indicators of the day of the week, month, store type and assortment. \todo{quote the terms of the competition data.}
+\end{itemize}
+In every dataset, constant and linearly dependent columns are dropped and the others are standardized. \todo{state how the five datasets were chosen.}
+
+\subsection{The best rule for one observation}\label{sec:oneshot}
+
+For \cref{fig:oneshot} we take the groups with at least two observations and draw ordered pairs $(r_1,r_2)$ of residuals of a pooled least-squares fit, forty per group. The best prediction of the $\tau$-quantile of $r_2$ from $r_1$ is the conditional quantile curve $Q_\tau(r_2\mid r_1)$, shown by decile of $r_1$. At the median the curve is close to a line, the shape of the shrunken-mean end. At $\tau=0.95$ it is flatter for low $r_1$ than for high $r_1$ in the five datasets, and at $\tau=0.05$ the picture is mirrored in four of them, AUimport being close to a line. \Cref{tab:oneshot} gives the slopes and the pinball loss of four shapes. At $\tau=0.95$ a line loses between $1$ and $8$ points to a clipped identity of unit slope, the shape of the mode with a tuned scale, in the five datasets, and the unclipped identity, the order statistic, loses to both. At $\tau=0.05$ the clipped identity wins in two datasets and the line in three, and a rule with two slopes is at least as good as the line everywhere.
+
+The blue curves of \cref{fig:oneshot} and the left panels of \cref{fig:coverage} use the same residuals. The groups are split at random into a fitting half and two quarters for calibration and evaluation. On the fitting half the family is trained on leave-one-out episodes of one, two, three and five observations, and it receives the conformal offset of size one from the calibration groups. For \cref{fig:coverage}, the quantile mixed model with an intercept only is also fitted there, at the levels $0.05$ and $0.95$, by exact marginal likelihood; its mode and its mean are used without recalibration. On the $1{,}270$ evaluation hosts of Airbnb with at least two listings, the bands contain \NumBandMode\%, \NumBandMean\% and \NumBandHss\% of the second residuals for the mode, the mean and HSS. The right panel shows the coverages of the fitted $0.95$ and $0.05$ quantiles in the experiments of \cref{sec:experiments}; the height of a band is the share between the two when they do not cross.
+
+\begin{remark}[Where the hockey stick comes from]\label{rem:hockey}
+The spread $Q_{0.95}-Q_{0.05}$ of $r_2$ is U-shaped in $r_1$: groups differ in scale as well as in location. A large positive $r_1$ signals a high location or a large scale, and both raise the upper quantile of $r_2$; a large negative $r_1$ signals a low location, which lowers it, or a large scale, which raises it. The two effects add on one side and cancel on the other. A line cannot represent this, an order statistic overreacts on the flat side, and the intermediate members of the family have this shape.
+\end{remark}
+
+\begin{table}[H]
+\centering
+\caption{Best one-shot rule: slopes of $Q_\tau(r_2\mid r_1)$ and pinball loss of four shapes relative to the pooled predictor (\%).}\label{tab:oneshot}
+\small
+\input{tables/tab_oneshot}
+\end{table}

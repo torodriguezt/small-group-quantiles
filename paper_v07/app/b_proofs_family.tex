@@ -1,0 +1,166 @@
+% ======================================================================
+\section{Proofs for the Family (\cref{sec:family})}\label{app:family}
+
+\subsection{Duality and ends}\label{app:duality}
+
+\begin{proof}[Proof of \cref{thm:duality}]
+Given the residuals $r-b\one$, the density of $v=b+u$ under the shape $p$ is proportional to
+\[
+\exp\Big\{-\frac1\sigma\sum_i\rho_p(r_i-v)-\frac{(v-b)^2}{2s^2}\Big\}\ \propto\
+\exp\Big\{-\frac1\sigma\Big[\sum_i\rho_p(r_i-v)-\frac{b}{h}\,v\Big]-\frac{v^2}{2s^2}\Big\}.
+\]
+Since $\rho_p(x)-\rho_{p'}(x)=(p-p')x$, the bracket equals $\sum_i\rho_{p'}(r_i-v)$ plus a constant exactly when $(p'-p)n=b/h$. What is left is the density of $u$ given $r$ under the shape $p'$: the two posterior laws coincide, so the identity holds for the mode as well.
+\end{proof}
+
+\begin{theorem}[Ends of the family, with rates]\label{thm:two-ends-full}
+Fix $n\ge1$ and a shape $p\in\R$. For $\kappa>0$ let $T$ have density proportional to $\exp\{-n\kappa\,\rho_p(-t)\}\varphi(t)$, and put
+\[
+\xi_n(\kappa;p)=\E T,\qquad\lam_n(\kappa;p)=1-\Var(T)=n\kappa\,\Cov\big(T,\ind\{T>0\}\big).
+\]
+\begin{enumerate}[(a),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item If $p\in(0,1)$ and $pn\notin\Z$, then $M_p(r;\sigma,s^2)=r_{(\lceil pn\rceil)}+O(\sigma)$ as $\sigma\to0$ with $s$ fixed.
+\item $M_p(0;s/\kappa,s^2)=s\,\xi_n(\kappa;p)$ for every $s$, and as $s\to\infty$ with $\sigma=s/\kappa$,
+\[
+M_p\big(r;\tfrac{s}{\kappa},s^2\big)=s\,\xi_n(\kappa;p)+\lam_n(\kappa;p)\,\bar r+O\big(\|r\|_\infty^2/s\big),
+\]
+uniformly for $r$ in compact sets. The weight $\lam_n(\kappa;p)$ lies in $(0,1)$ and is continuous in $\kappa$; for $p\in(0,1)$ it tends to $0$ as $\kappa\to0$ and to $1$ as $\kappa\to\infty$.
+\item $g(r)=M_p(r;\sigma,s^2)-M_p(0;\sigma,s^2)$ is nondecreasing in each residual, $1$-Lipschitz in the sup norm and vanishes at $r=0$.
+\end{enumerate}
+\end{theorem}
+
+\Cref{thm:two-ends} follows by applying (a) and (b) at $r$ and at $0$. We write $\xi_n(\kappa)$ and $\lam_n(\kappa)$ when $p=\tau$.
+
+\begin{proof}
+(a) is \cref{prop:locking}.
+
+(b) Put $u=st$ and $\epsilon_i=r_i/s$. The posterior density of $t$ is proportional to $\exp\{-\kappa\sum_i\rho_p(\epsilon_i-t)\}\varphi(t)$, which for $r=0$ is the density $p_{n\kappa}$ of $T$; this is the first claim. Since $\rho_p$ is piecewise linear with one kink, for all $\epsilon$ and $t\ne0$, with $\psi_p(x)=p-\ind\{x<0\}$,
+\begin{equation}\label{eq:tangent}
+\rho_p(\epsilon-t)=\rho_p(-t)+\epsilon\,\psi_p(-t)+R(\epsilon,t),\qquad 0\le R(\epsilon,t)\le|\epsilon|\,\ind\{t\text{ lies between }0\text{ and }\epsilon\}.
+\end{equation}
+Summing over $i$, with $\bar\epsilon=\sum_i\epsilon_i=n\bar r/s$ and $\epsilon_{\max}=\|r\|_\infty/s$, the density of $t$ is proportional to
+\[
+p_{n\kappa}(t)\,\exp\{\kappa\bar\epsilon\,\ind\{t>0\}\}\,w_s(t),\qquad w_s(t)=\exp\Big\{-\kappa\sum_iR(\epsilon_i,t)\Big\}.
+\]
+Without $w_s$ this is an exponential tilt of the law of $T$ in the statistic $\ind\{t>0\}$, whose mean is $\E T+\kappa\bar\epsilon\,\Cov(T,\ind\{T>0\})+O(\bar\epsilon^2)$, the derivative of the mean of an exponential family in its natural parameter being a covariance. The factor $w_s$ lies in $[e^{-\kappa n\epsilon_{\max}},1]$ and equals one outside $[-\epsilon_{\max},\epsilon_{\max}]$, an interval of probability $O(\epsilon_{\max})$, so it moves the mean by $O(\epsilon_{\max}^2)$. Multiplying by $s$ gives the expansion, with a constant that depends only on $(n,\kappa,p)$ once $\epsilon_{\max}\le1$.
+
+\emph{The weight.} With $a=n\kappa$, $p_a'(t)=-\{t+a(\ind\{t>0\}-p)\}p_a(t)$ for $t\neq0$, so $\E[H'(T)]=\E[H(T)\{T+a(\ind\{T>0\}-p)\}]$ for smooth $H$ of polynomial growth, as in the identity of \citet{stein1981estimation}. Taking $H=1$ and $H(t)=t$ and eliminating $\E T^2$ gives $1-\Var(T)=a\,\Cov(T,\ind\{T>0\})$, which is positive because both functions are nondecreasing; hence $\lam_n\in(0,1)$, and continuity is dominated convergence. As $a\to0$ the law of $T$ tends to $\N(0,1)$ and the weight to $0$. For $p\in(0,1)$ the law concentrates at zero as $a\to\infty$ and the weight tends to $1$; for $p\notin(0,1)$ it does not, and at $p=1$ the limit is $2/\pi$.
+
+(c) By \cref{thm:duality}, $M_p(r;\sigma,s^2)=b+M_{1/2}(r-b\one;\sigma,s^2)$ with $b=(p-\frac12)nh$, and \cref{lem:lipschitz} applies.
+\end{proof}
+
+\subsection{The mixed model and what an offset cannot fix}\label{app:recal}
+
+\begin{corollary}[The mixed-model predictor is in the closure of the family]\label{cor:blup}
+Let the residuals follow a Gaussian mixed model, $r_i=v+e_i$ with $v\sim\N(0,\gamma\sigma_e^2)$ and $e_i\overset{\text{iid}}{\sim}\N(0,\sigma_e^2)$. The Bayes rule for the $\tau$-quantile of a new observation given $m$ residuals is $\lam\,\bar r+\delta$ with $\lam=m\gamma/(1+m\gamma)$. For every shape $p\in(0,1)$ it is the limit of $g(r)+\delta$ along \cref{thm:two-ends-full}(b) with $\lam_m(\kappa;p)=\lam$, and the $m$-shot risks converge, so the infimum of the risk over the family and the offset equals the Bayes risk, at every level and support size.
+\end{corollary}
+
+\begin{proof}
+By normal conjugacy \citep{gelman2013bayesian}, $r_0$ given $r$ is Gaussian with mean $\lam\bar r$ and variance $\sigma_e^2\{1+\gamma/(1+m\gamma)\}$, so the Bayes rule is $\lam\bar r+\delta$ with $\delta=\Phi^{-1}(\tau)\,\sigma_e\{1+\gamma/(1+m\gamma)\}^{1/2}$. Choose $\kappa$ with $\lam_m(\kappa;p)=\lam$. The centered rule converges pointwise to $\lam\bar r$ as $s\to\infty$ and is bounded by $\|r\|_\infty$, and $\rhot$ is $\ct$-Lipschitz, so the risks converge by dominated convergence.
+\end{proof}
+
+\begin{proposition}[Coverage is not efficiency]\label{prop:recal}
+In the Gaussian mixed model of \cref{cor:blup}, let $\Rsk^\ast(g)=\min_\delta\E\rhot(r_0-g(r_1,\dots,r_m)-\delta)$ be the $m$-shot risk of a rule with its best offset, and $\phi_\tau=\varphi(\Phi^{-1}(\tau))$.
+\begin{enumerate}[(i),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item The oracle that knows $v$ has risk $\sigma_e\phi_\tau$, the pooled predictor $g\equiv0$ has risk $\sigma_e\phi_\tau\sqrt{1+\gamma}$, and the Bayes rule has risk $\sigma_e\phi_\tau\sqrt{1+\gamma/(1+m\gamma)}$, which no rule improves.
+\item For every $k$, $\Rsk^\ast(r_{(k)})$ does not depend on $\gamma$. For $m=1$ it equals $\sigma_e\phi_\tau\sqrt2$: the calibrated order statistic is worse than ignoring the group whenever $\gamma<1$, and its excess risk over the oracle is that of the Bayes rule times $(\sqrt2-1)/(\sqrt{(1+2\gamma)/(1+\gamma)}-1)$, which is $1.84$ at $\gamma=1$, at every level.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For $Z\sim\N(0,1)$, $\E\rhot(Z-z)=-\tau z+z\Phi(z)+\varphi(z)$ is minimal at $z=\Phi^{-1}(\tau)$ with value $\phi_\tau$, so a Gaussian prediction error with standard deviation $\varsigma$ has risk $\varsigma\phi_\tau$ after its best offset. (i) The errors of the oracle, of the pooled predictor and of the Bayes rule are Gaussian with variances $\sigma_e^2$, $(1+\gamma)\sigma_e^2$ and $\sigma_e^2\{1+\gamma/(1+m\gamma)\}$, and the Bayes rule minimizes the conditional risk. (ii) Adding $v$ to every residual shifts every order statistic by $v$, so $r_0-r_{(k)}=e_0-e_{(k:m)}$, whose law does not involve $\gamma$; for $m=1$ it is $\N(0,2\sigma_e^2)$.
+\end{proof}
+
+For $\gamma=1$, $m\le10$ and the levels $0.5$, $0.9$ and $0.95$, the best order statistic with its best offset has between \NumGmmLo\% and \NumGmmHi\% more excess risk than the Bayes rule, and the one the mode locks onto, $r_{(\lceil\tau m\rceil)}$, up to \NumGmmLock\% more (\cref{tab:gmm}).
+
+\begin{table}[H]
+\centering
+\caption{Gaussian mixed model, $\gamma=1$: $m$-shot risk with the best offset, relative to the oracle. Excess ratio: (risk $-1$)/(Bayes $-1$).}\label{tab:gmm}
+\small
+\input{tables/tab_gmm}
+\end{table}
+
+\subsection{The closed form behind the hockey stick}\label{app:hyperbola}
+
+In the conjugate version of the location--scale model of \cref{rem:hockey} the best rule is explicit.
+
+\begin{proposition}[Bayes rule of the conjugate location--scale model]\label{prop:hyperbola}
+Let $\varsigma^2\sim\mathrm{InvGamma}(a_0,b_0)$, $v\mid\varsigma^2\sim\N(v_0,\gamma\varsigma^2)$ and, given $(v,\varsigma^2)$, let $r_0,r_1,\dots,r_m$ be i.i.d.\ $\N(v,\varsigma^2)$. Write $\lam_m=m\gamma/(1+m\gamma)$, $\nu_m=2a_0+m$, $\bar r$ for the mean of the support and $\mathrm{SS}=\sum_{i\le m}(r_i-\bar r)^2$. Then $r_0$ given the support has a Student-$t$ distribution with $\nu_m$ degrees of freedom, and the Bayes $m$-shot rule at level $\tau$ is
+\begin{equation}\label{eq:trule}
+q^\star_\tau(r)=v_0+\lam_m(\bar r-v_0)+t_{\tau;\nu_m}
+\sqrt{\Big(1+\frac{\lam_m}{m}\Big)\,\frac{2b_0+\mathrm{SS}+m(1-\lam_m)(\bar r-v_0)^2}{\nu_m}}\,,
+\end{equation}
+with $t_{\tau;\nu}$ the $\tau$-quantile of the $t$ distribution. For one observation, with $\lam=\lam_1$ and $\nu=\nu_1$,
+\[
+q^\star_\tau(r_1)=v_0+\lam(r_1-v_0)+t_{\tau;\nu}\sqrt{(1+\lam)\,\frac{2b_0+(1-\lam)(r_1-v_0)^2}{\nu}}
+\]
+is a branch of a hyperbola with asymptotic slopes $\lam\pm t_{\tau;\nu}\sqrt{(1-\lam^2)/\nu}$. Consequently:
+\begin{enumerate}[(i),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item at $\tau=1/2$ the rule is a line;
+\item $q^\star_\tau(v_0+x)-v_0=-\{q^\star_{1-\tau}(v_0-x)-v_0\}$: the picture at $1-\tau$ is the mirror image;
+\item the predictive spread $q^\star_\tau-q^\star_{1-\tau}$ is even and U-shaped in $\bar r-v_0$ and increasing in $\mathrm{SS}$;
+\item for $\tau>1/2$ the rule is flat on the low side when $t_{\tau;\nu}^2/\nu=\lam^2/(1-\lam^2)$ and decreasing there when the left side is larger, and its slope on the high side exceeds one when $t_{\tau;\nu}^2/\nu>(1-\lam)/(1+\lam)$;
+\item as $a_0\to\infty$ with $b_0/a_0\to\sigma_e^2$ the rule tends to the line of \cref{cor:blup}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+With $\kappa_0=1/\gamma$, the posterior of $(v,\varsigma^2)$ is normal--inverse-gamma with $\kappa_m=\kappa_0+m$, location $(\kappa_0v_0+m\bar r)/\kappa_m$, shape $a_0+m/2$ and scale $b_0+\frac12\mathrm{SS}+\kappa_0m(\bar r-v_0)^2/(2\kappa_m)$, and the predictive law of a new observation is a $t$ distribution with $2a_0+m$ degrees of freedom, that location and squared scale equal to the scale parameter times $(\kappa_m+1)/\{(a_0+m/2)\kappa_m\}$ \citep[Section~3.3]{gelman2013bayesian}. Substituting $\kappa_0m/\kappa_m=m(1-\lam_m)$ and $(\kappa_m+1)/\kappa_m=1+\lam_m/m$ gives \eqref{eq:trule}. The slopes follow from $\sqrt{2b_0+(1-\lam)x^2}\sim\sqrt{1-\lam}\,|x|$ and $(1+\lam)(1-\lam)=1-\lam^2$; (i)--(v) are read from \eqref{eq:trule}, using $t_{1-\tau;\nu}=-t_{\tau;\nu}$.
+\end{proof}
+
+The three facts of \cref{sec:oneshot}, a line at the median, mirror images at $0.05$ and $0.95$ and a U-shaped spread, are (i)--(iii). With $a_0=4$, $\gamma=1$ and $\tau=0.95$ the asymptotic slopes are $-0.03$ and $1.03$: a hockey stick. We call \eqref{eq:trule} with trained constants the \emph{$t$ rule}; it is a competitor in \cref{app:results}.
+
+\begin{corollary}[The Bayes rules of the location--scale model form a hyperboloid]\label{cor:hyperboloid}
+In the setting of \cref{prop:hyperbola} put $y=r-v_0\one$, $w=q-v_0-\lam_m\bar y$ and
+\[
+Q(y)=\sum_{i\le m}(y_i-\bar y)^2+m(1-\lam_m)\,\bar y^2,\qquad
+A_\tau^2=t_{\tau;\nu_m}^2\,\frac{1+\lam_m/m}{\nu_m}.
+\]
+The graphs of $q^\star_\tau$ and $q^\star_{1-\tau}$ over $\R^m$ are the two sheets of the quadric $w^2-A_\tau^2\,Q(y)=2b_0A_\tau^2$, a hyperboloid of two sheets in $\R^{m+1}$, sheared along the plane of the shrunken mean; the median is the plane $w=0$ through its center. Its asymptotic cone $w^2=A_\tau^2Q(y)$ gives the slopes of the hockey stick, $\lam_m\pm A_\tau\sqrt{m(1-\lam_m)}$ along $\one$, and as $a_0\to\infty$ with $b_0/a_0\to\sigma_e^2$ the two sheets flatten into the parallel planes of the Gaussian mixed model.
+\end{corollary}
+
+\begin{proof}
+Square \eqref{eq:trule}. The form $Q$ is positive definite: it is the squared norm of the component of $y$ orthogonal to $\one$ plus $1-\lam_m$ times that of its component along $\one$. The sign of $w$ is that of $t_{\tau;\nu_m}$, which separates the sheets. For $m=1$ the slopes are those of \cref{prop:hyperbola}.
+\end{proof}
+
+\subsection{What the family can express}\label{app:express}
+
+\begin{proposition}[Shape of Bayes rules in location models]\label{prop:shape}
+Let $r_i=v+e_i$, $i=0,\dots,m$, with $v$ of density $\pi$ independent of $e_0,\dots,e_m$, which are i.i.d.\ with density $f$, and let $q^\star_\tau(r)=Q_\tau(r_0\mid r_1,\dots,r_m)$.
+\begin{enumerate}[(a),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item If $f$ is log-concave, $q^\star_\tau$ is nondecreasing in each $r_i$.
+\item If $\pi$ is log-concave, $z\mapsto q^\star_\tau(r+z\one)-z$ is nonincreasing.
+\item If both are log-concave, $q^\star_\tau$ is $1$-Lipschitz in the sup norm; for $m=1$ its slope lies in $[0,1]$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+The posterior density of $v$ is proportional to $\pi(v)\prod_if(r_i-v)$. (a) For $r'\ge r$ componentwise the ratio of the posterior densities is nondecreasing in $v$ when $f$ is log-concave, so the posterior given $r'$ dominates in the likelihood-ratio order, hence stochastically \citep[Section~1.C]{shaked2007stochastic}, and so does $r_0=v+e_0$. (b) Given the support $r+z\one$, $w=v-z$ has density proportional to $\pi(w+z)\prod_if(r_i-w)$, and for $z'>z$ the ratio $\pi(w+z')/\pi(w+z)$ is nonincreasing in $w$ when $\pi$ is log-concave; so $w$, and with it $r_0-z=w+e_0$, decreases stochastically in $z$. (c) Combine (a) and (b) as in the proof of \cref{lem:lipschitz}. See \citet{saumard2014log} for these properties of log-concave laws.
+\end{proof}
+
+Monotonicity belongs to the errors and a slope of at most one to the law of the group effects. A best rule that decreases somewhere or has a slope above one therefore signals something other than a location model with log-concave laws; by \cref{prop:hyperbola}(iv) both occur under strong heterogeneity of scale, and no member of the family follows the best rule there.
+
+\begin{remark}[What the family reaches with one observation]\label{prop:hull}
+For $m=1$ the modes of the family are exactly the clipped identities $\operatorname{clip}(r;a,a')$ with $a=-(1-p)h$ and $a'=ph$ (\cref{prop:mode-full,thm:duality}), each of them a limit of posterior means as $\sigma\to0$ with $s^2=h\sigma$. A convex combination of clipped identities has derivative $\sum_jw_j\ind\{a_j\le t\le a_j'\}$, the coverage function of a random interval, and these functions are closed under weak limits; so the closed convex hull of the family is the set of rules with $g'(t)=\Prob(A\le t\le B)$. It contains every nondecreasing $1$-Lipschitz rule that is convex, concave or has a unimodal slope, and it excludes the limited-translation rules of \citet{efron1972limiting}, whose slope is one at both ends and smaller in between.
+\end{remark}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_geometry.pdf}
+\caption{Geometry of the rules. (a) Mode, quadratic penalty. (b) Mode, $\ell_1$ penalty. (c) Posterior mean. (d) Its ends. (e) Location--scale Bayes rules: a hyperboloid (\cref{cor:hyperboloid}). (f) One observation: clipped identities (\cref{prop:hull}).}
+\label{fig:geometry}
+\end{figure}
+
+\subsection{Approximation at population level}\label{app:popapprox}
+
+\Cref{tab:popapprox} compares families of rules in eight designs with tens of thousands of training episodes, so that what is left is approximation error. The family is within $0.1\%$ of the reference in the Gaussian mixed model and with ALD, heavy-tailed and skewed errors, and within $0.7\%$ in the conjugate location--scale model. It has a limit where the scale varies independently of the location, at extreme levels and with several support observations, and with skewed group effects: up to $1.9\%$ in both cases, most of which the $t$ rule \eqref{eq:trule} recovers. The best order statistic loses between $15\%$ and $155\%$ in its worst cell and the shrunken mean up to $16\%$.
+
+\begin{table}[H]
+\centering
+\caption{Excess risk over the best reference (\%) at population level: largest value (mean) over levels and support sizes. \todo{regenerate with the final code.}}\label{tab:popapprox}
+\small
+\provblock{\resizebox{\textwidth}{!}{\input{tables/x_popapprox}}}
+\end{table}
+
+\begin{remark}[Numerical checks]\label{rem:checks}
+The closed form \eqref{eq:post-mean} agrees with quadrature to $10^{-9}$ and the two sides of \cref{thm:duality} to $2\times10^{-8}$ on random configurations; \eqref{eq:terraces} agrees with the median to $10^{-14}$ in $20{,}000$ configurations; the two expressions of $\lam_n(\kappa)$ in \cref{thm:two-ends-full} agree to four decimals and the remainder of its part (b) decreases as $1/s$; the derivative formulas and the bounds of \cref{lem:param} agree with finite differences.
+\end{remark}

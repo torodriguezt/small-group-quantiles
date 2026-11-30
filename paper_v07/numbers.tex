@@ -1,0 +1,85 @@
+% ======================================================================
+%  Every number quoted in the running text, one macro each.
+%    \ph        the number does not exist yet
+%    \prov{x}   x comes from an earlier or partial run and must be replaced
+%  scripts/make_tables.py --results ... writes tables/numbers_auto.tex, which redefines the macros of the blocks
+%  "hook" and "experiments" from the final results; it is read at the end of this file if it exists.
+%  scripts/prov_figures.py --numbers prints the provisional values below from their sources.
+% ======================================================================
+
+% ---- exact or verified (no mark needed) --------------------------------------------------------------------
+\newcommand{\NumAirbnbSingletons}{87}   % share of hosts with one listing in airbnb.csv.gz (checked 29 Nov 2026)
+\newcommand{\NumGmmLo}{63}              % Gaussian mixed model, gamma = 1, m <= 10: excess risk of the best order
+\newcommand{\NumGmmHi}{92}              %   statistic over the Bayes rule, in % (scripts/fig_theory.py, exact)
+% Figure 1, left panels (scripts/band_data.py, exact): Airbnb, 1,270 held-out hosts with two or more listings; share
+% of the second residuals inside the band between the fitted 0.05 and 0.95 quantiles of a host seen once, in %
+\newcommand{\NumBandMode}{18}\newcommand{\NumBandMean}{63}\newcommand{\NumBandHss}{89}
+\newcommand{\NumGmmLock}{224}           % same for the locked order statistic r_(ceil(tau m)), worst case (tau=.95, m=10)
+
+% ---- hook: raw coverage of methods that do not change ------------------------------------------------------
+% Source: first full run (29 Nov 2026, three fold assignments), repo/docs/corrida_2026-11-29: blackbox.md (GPB-FL)
+% and real_summary.md (MODE_EB). Not marked as provisional: complete run, methods unchanged. The final run
+% overwrites them through numbers_auto.tex.
+\newcommand{\NumHookGPB}{54}            % Airbnb, tau = 0.95, m = 1, GPB-FL, in %
+\newcommand{\NumHookGPBLow}{44}         % Airbnb, tau = 0.05, m = 1, GPB-FL, in %
+\newcommand{\NumHookModeOne}{54}        % Airbnb, tau = 0.95, exact mode at the marginal-likelihood scales, m = 1, 2, 3
+\newcommand{\NumHookModeTwo}{67}
+\newcommand{\NumHookModeThree}{75}
+% range over the five datasets of the raw coverage of GPB-FL at tau = 0.95 (m = 5: four datasets, no Airbnb cell)
+\newcommand{\RawGpbTwo}{$0.67$--$0.69$}
+\newcommand{\RawGpbThree}{$0.75$--$0.76$}
+\newcommand{\RawGpbFive}{$0.82$--$0.84$}
+% the same for the embedding network of the main text (Emb-MLP) with ONE observation: it does not follow k/(m+1)
+\newcommand{\RawEmbOne}{$0.85$--$0.93$}
+
+% ---- experiments (provisional; overwritten by tables/numbers_auto.tex) ----------------------------------------
+% Source unless stated: run with ONE fold assignment of 30 Nov 2026 (repo/results/diag/bb and bbk), the family on
+% the selected backbone (FAM1_BB), 57 cells with m in {1, 2, 3, 5} and at least 200 groups.
+\newcommand{\NumCells}{\prov{57}}
+\newcommand{\NumCellsSmall}{\prov{45}}  % cells with m <= 3
+% mean reduction of the pinball loss over the pooled predictor, in %
+\newcommand{\FamMean}{\prov{33}}
+\newcommand{\EmbMean}{\prov{30}}        % Emb-MLP
+\newcommand{\TebMean}{\prov{28}}
+\newcommand{\LgbMean}{\prov{27}}
+\newcommand{\GpbMean}{\prov{25}}        % GPB-FL, FIRST run (three fold assignments), same 57 cells
+% Aurora, the better of its two versions: closed-form tables of the FIRST run (same cells, other episodes)
+\newcommand{\AurMean}{\prov{28}}
+% largest difference between the two protocols in the mean reduction of the rules scored under both
+% (mixed model, two-step rule, tempered EB); here first run against seed 0
+\newcommand{\ProtoGap}{\prov{0.4}}
+\newcommand{\FamOne}{\prov{26}}         % m = 1
+\newcommand{\EmbOne}{\prov{22}}
+% cells in which the family is ahead of the best of BLUP, 2STEP, TEB, LightGBM and Emb-MLP
+\newcommand{\FamAhead}{\prov{38}}
+\newcommand{\FamAheadSmall}{\prov{34}}
+% coverage of the family after the size offset: mean absolute deviation from tau over the cells
+\newcommand{\CovMeanDev}{\prov{0.006}}
+% the same on the categories of natural size (m + 1 rows): mean and largest |coverage - tau| over the pairs of
+% dataset and level with at least 200 such episodes; share of the episodes whose three calibrated quantiles are
+% out of order, mean over the datasets, in % (scripts/episodes.py; seed 0)
+\newcommand{\NatCovDev}{\prov{0.005}}\newcommand{\NatCovMax}{\prov{0.011}}
+% band between the calibrated 0.05 and 0.95 quantiles: share of the queries inside (HSS) and reduction of its mean
+% width over the pooled predictor, in %, mean over the datasets (scripts/episodes.py; seed 0)
+\newcommand{\BandCov}{\prov{0.90}}\newcommand{\BandFam}{\prov{33}}\newcommand{\BandEmb}{\prov{25}}
+\newcommand{\CrossFam}{\prov{0.5}}\newcommand{\CrossEmb}{\prov{3.0}}\newcommand{\CrossLgb}{\prov{1.7}}
+% head and backbone (tab_headbackbone.tex): boosted trees at level tau alone (TREEQ); points gained by the family
+% over the shrunken mean on that backbone (FAM1_TQ - MEAN_TQ) and by that backbone over the linear ones with the
+% family (FAM1_TQ - FAM1), at levels 0.05, 0.5, 0.95, in the tails (0.05 and 0.95) and over all cells; points gained
+% by HSS over the embedding network at the three levels
+\newcommand{\BackboneAlone}{\prov{6}}
+\newcommand{\HeadGainLow}{\prov{3}}\newcommand{\HeadGainMid}{\prov{1}}\newcommand{\HeadGainHigh}{\prov{6}}
+\newcommand{\HeadGainTails}{\prov{4}}\newcommand{\HeadGainAll}{\prov{3}}
+\newcommand{\BackGainLow}{\prov{3}}\newcommand{\BackGainMid}{\prov{4}}\newcommand{\BackGainHigh}{\prov{1}}
+\newcommand{\BackGainTails}{\prov{2}}\newcommand{\BackGainAll}{\prov{3}}
+% two-step rule minus mixed model (2STEP - BLUP): same shrunken mean, fixed part at the level instead of the mean
+\newcommand{\LevelGapAll}{\prov{4}}\newcommand{\LevelGapTails}{\prov{6}}
+\newcommand{\EmbGainLow}{\prov{3}}\newcommand{\EmbGainMid}{\prov{2}}\newcommand{\EmbGainHigh}{\prov{6}}
+% simulation: FIRST run, ten replicates, the family of that run (one member per size class); sim.md
+\newcommand{\SimWithin}{\prov{2}}
+\newcommand{\SimAhead}{\prov{34}}
+
+% ---- sentences with results ------------------------------------------------------------------------------------
+\newcommand{\AbstractResults}{On five datasets HSS reduces the pinball loss of the pooled predictor by \FamMean\% for categories seen one to five times, against \EmbMean\% for a network with an embedding of the category and \GpbMean\% for GPBoost.}
+
+\IfFileExists{tables/numbers_auto.tex}{\input{tables/numbers_auto}}{}

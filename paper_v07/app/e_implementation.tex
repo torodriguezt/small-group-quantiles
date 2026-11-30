@@ -1,0 +1,65 @@
+% ======================================================================
+\section{Implementation Details}\label{app:implementation}
+
+\subsection{Evaluation protocol}\label{app:protocol}
+
+Groups are split at random into $V=4$ folds, three times. Every method is fitted on three folds, with at most $30$ rows per group. In each of three repetitions, every group of the fourth fold with at least two rows receives one support size $m$, drawn at random among those it allows in $\{1,2,3,5,10\}$, and $m+1$ of its rows drawn at random: $m$ as support and one as query. The models that take the category as an input are refitted on the fitting rows plus these supports, and the closed-form rules are scored on the same episodes. In each repetition the test groups are split into two halves, and each half receives, for each support size, the conformal offset computed on the other. A cell (dataset, level, support size) is reported when it has at least $200$ groups. \todo{report the number of failed fits of every method in the final run; none failed in the first one.} Losses are averaged over the episodes of a group and then over groups; intervals come from $1{,}000$ bootstrap resamples of groups. The tables of \cref{app:results} that involve closed-form rules only use ten random episodes per test group and support size, and so do the rows of Aurora and the $t$ rule in \cref{tab:main8}. For the rules scored under both protocols, the mean reductions over the cells of \cref{tab:main8} differ by at most \ProtoGap{} points.
+
+\subsection{The family}\label{app:numerics}
+
+In \cref{alg:fam}, with two regressors (\cref{app:members}) the score is $y_0-\fq(x_0)-g_{\hat\theta}(r)$.
+
+\paragraph{Posterior.} The sum in \eqref{eq:marginal} is computed in log space, and the differences of normal probabilities from upper tails when both arguments are positive. The same formulas give $M_p$ for every real shape, with $p$ in the place of $\tau$. The exact marginal likelihood is maximized over $(\beta,\log\sigma,\log s^2)$ by L-BFGS with the gradients of \cref{lem:scores}, started at a pooled quantile regression.
+
+\paragraph{Parameter set.} The scale $s$ is in units of the standard deviation of the support residuals of the backbone. The box $\Theta$ is $p\in[-1,2]$, $|c|\le6$, $\log s\in[-3,3.5]$ and $\log\kappa\in[-5,4.5]$; the linear branch uses $\log\gamma\in[-7,7]$. The interval of $p$ exceeds $[0,1]$ because shapes slightly outside it are selected on some datasets.
+
+\paragraph{Training.} For each $m\in\mathcal M=\{1,2,3,5,10\}$, every fitting group with at least $m+1$ rows gives one random subset of $m+1$ rows and its $m+1$ leave-one-out episodes; at most $3{,}000$ episodes per size are kept. The criterion \eqref{eq:train} is evaluated on a grid, eight values of $p$ with $c=0$ and seven values of $c$ with $p=\tau$, each with $4\times5$ values of $(\log s,\log\kappa)$, and a Nelder--Mead search of at most $240$ iterations is run from the four best points. The linear branch is searched on a grid of $29$ values of $\log\gamma$ followed by a one-dimensional minimization, and it is preferred when its criterion is within $10^{-3}$, in relative terms, of the best member of the posterior branch. The grid over the shape matters: a local search started at $p=\tau$ returns rules up to $3\%$ worse at population level (\cref{tab:popapprox}).
+
+\paragraph{Variants reported as ablations.} \emph{HSS-p} and \emph{HSS-c} are the three-parameter families with $c=0$ and with $p=\tau$. \emph{HSS-size} trains a three-parameter member, with $p=\tau$ and a prior center, for each class of support sizes ($1$, $2$, $3$, $4$--$5$, $6$--$10$, more than ten). \emph{HSS-A} and \emph{HSS-B} use a single linear backbone.
+
+\subsection{Backbones and closed-form rules}
+
+Everything below is computed on the fitting folds. Quantile regressions with many rows minimize a smoothed check loss by L-BFGS; the bias is absorbed by the offsets.
+
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \emph{Backbones A and B} (linear). In A both parts are $x^\top\hat\beta_\tau$, with $\hat\beta_\tau$ the maximizer of the exact marginal likelihood \eqref{eq:marginal} at level $\tau$. In B the support is summarized on the residuals of a Gaussian mixed model for the mean, and the query is predicted with the fixed part of the two-step quantile regression below.
+\item \emph{Backbones T, T$_\tau$ and N} (learned, without the category). T: gradient-boosted regression, at most $2{,}000$ trees of $31$ leaves, learning rate $0.05$, at least $20$ rows per leaf, row and column subsampling $0.8$, early stopping on $15\%$ of the groups. T$_\tau$: the same trees with the quantile objective at level $\tau$. N: a network with two hidden layers of $64$ units trained with the pinball loss. All three are cross-fitted by groups and nested, with an inner split in three parts (\cref{rem:nested}).
+\item \emph{Selection.} For each level the family is trained on every backbone and the one with the smallest criterion \eqref{eq:train} is kept. The criteria of the cross-fitted backbones are out of sample and those of the linear ones are not, so the comparison favours the linear ones slightly.
+\item \emph{Pooled.} Quantile regression of $y$ on $x$ at level $\tau$.
+\item \emph{Mixed model.} Gaussian random-intercept model fitted by profile maximum likelihood in the variance ratio $\gamma$; the support enters through $\frac{m\hat\gamma}{1+m\hat\gamma}$ times the mean of its residuals. Its fixed part is a regression for the mean, so the level enters through the offsets only.
+\item \emph{Two-step rule.} Quantile regression of $y$ on $x$ and on the leave-one-out shrunken mean of the mixed-model residuals of the group \citep{canay2011simple}; the support enters through the same shrunken mean times the fitted coefficient, and the fixed part is fitted at level $\tau$.
+\item \emph{OS, Mode, EB, TEB.} On the residuals of backbone A: the order statistic $r_{(\lceil\tau m\rceil)}$; the exact posterior mode at the fitted scales and with a tuned temperature; the exact posterior mean at the fitted scales; and the posterior mean with one temperature chosen on the grid $\{2^{k/2}:k=-4,\dots,14\}$ by the leave-one-out pinball loss (tempered empirical Bayes).
+\item \emph{Aurora-L, Aurora-kNN.} For each support size, on the residuals of backbone B: a quantile regression of the query residual on the order statistics of the support, and the $\tau$-quantile of the query residuals of the $k$ nearest training supports, with $k$ chosen on held-out groups \citep{ignatiadis2023empirical}. \Cref{tab:main8} reports the one with the larger mean reduction.
+\item \emph{GBM-OS.} For each support size, a gradient-boosted quantile regression of the query residual on the order statistics, the mean and the standard deviation of the support: at most $800$ trees of $8$ leaves, learning rate $0.03$, early stopping on a fifth of the groups.
+\item \emph{$t$ rule.} The rule \eqref{eq:trule} with its four constants trained by \eqref{eq:train}, one vector for all sizes.
+\item \emph{Stack.} For each support size, a quantile regression of the query residual on the shrunken mean, the TEB mean and the sample L-scale of the support.
+\end{itemize}
+
+\subsection{Models with the category as an input}
+
+Versions: \prov{GPBoost 1.8.0, LightGBM 4.7.0, CatBoost 1.2.10, PyTorch 2.15.0}.
+
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \emph{GPBoost.} Linear fixed effects and a grouped random intercept with the asymmetric Laplace likelihood, with the Fisher--Laplace approximation, the default of the library, and with the TKC approximation. The prediction is the fixed part plus the predicted random effect.
+\item \emph{LightGBM.} Quantile objective with the category as a categorical feature; $400$ trees, learning rate $0.05$, $31$ leaves, row and column subsampling $0.8$. Three defaults that hide rare categories are changed: the minimum numbers of rows per category and per bin are set to one, and the number of bins of the category is raised to the number of categories.
+\item \emph{CatBoost.} Quantile loss, $600$ iterations, learning rate $0.05$, depth $6$; the category enters through ordered target statistics.
+\item \emph{Embedding networks.} Pinball loss, Adam with learning rate $2\times10^{-3}$, batches of $512$, at most $40$ epochs, early stopping on held-out rows of $15\%$ of the groups; weight decay on the embeddings only. \emph{Emb-add} is $x^\top\beta+e_g$ with a scalar embedding, the model of \cref{prop:one-objective}. \emph{Emb-MLP}, the embedding network of the main text, has two hidden layers of $64$ units on the covariates and an embedding of dimension eight.
+\end{itemize}
+
+\paragraph{Tuning.} Settings are chosen on an inner task built inside the fitting folds: a fifth of the fitting groups is held out, each gives a support of one to three rows and one query, and the setting with the smallest pinball loss after a common shift is kept. Candidates: for LightGBM, the default, a weaker and a stronger smoothing of categories, a larger model and more category splits; for CatBoost, the default, depth eight and a stronger $\ell_2$ penalty; for the networks, weight decay in $\{0,10^{-5},10^{-4},10^{-3},10^{-2}\}$. GPBoost has no tuning parameter in this model.
+
+\subsection{Simulation designs}
+
+Each simulated dataset has $2{,}000$ groups whose number of training observations is $1,2,3,5,10$ or $30$ with probabilities $0.15,0.25,0.20,0.20,0.12,0.08$, plus twenty test observations per group. In all designs $y_{gi}=1+2x_{gi}+v_g+\zeta_{gi}e_{gi}$ with $x_{gi}\sim U(0,2)$ and $v_g\sim\N(0,1)$, so the true conditional quantile is known.
+
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \texttt{normal}: $e\sim\N(0,1)$, $\zeta_{gi}=1$.
+\item \texttt{skewed\_het}: $e$ a standardized Gamma$(2,1)$ variable, $\zeta_{gi}=1+x_{gi}/2$.
+\item \texttt{group\_scale}: $e\sim\N(0,1)$, $\zeta_{gi}=e^{w_g}$ with $w_g\sim\N(0,0.5^2)$.
+\item \texttt{t3}: $e$ a standardized $t_3$ variable, $\zeta_{gi}=1$.
+\item \texttt{informative}, \texttt{informative\_strong}: as \texttt{normal}, with $v_g$ shifted by $-0.15$ and $-0.5$ times the centered logarithm of the group size.
+\item \texttt{het\_strong}: $e\sim\N(0,1)$, $\zeta_{gi}=e^{2w_g}(0.5+x_{gi})$ with $w_g\sim\N(0,0.5^2)$: the logarithm of the scale of a group is standard normal, and the scale changes by a factor of five along the covariate.
+\item \texttt{locscale}: $\zeta_{gi}=e^{w_g}$ with $w_g\sim\N(0,0.5^2)$, and $e\sim0.9\,\N(0,1)+0.1\,\N(-2.5,1.5^2)$.
+\end{itemize}
+
+Groups are split into $V=5$ folds, and the support of a test observation is the whole training set of its group. The offset of size $m$ comes from one random subset of $m+1$ training observations of each held-out group that has them, when there are at least $100$ such groups; the other sizes share one offset (\cref{rem:scope}). The excess loss is the mean of $\rhot(y-\hat q)-\rhot(y-q)$, with $q$ the true quantile.

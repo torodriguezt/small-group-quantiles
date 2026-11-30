@@ -1,0 +1,100 @@
+% ======================================================================
+\section{Shrinkage Rules from the Posterior Mean}\label{sec:family}
+
+\subsection{A Family of Rules}
+
+\Cref{sec:analysis} showed that the posterior mode is tied to an order statistic, and that the posterior mean does no better when its scales are chosen by marginal likelihood, since it then approaches the sample quantile. The problem lies in how the scales are chosen, not in the posterior mean itself. In this section we keep the posterior mean, but instead of fitting its parameters to the data we treat them as free and choose them for prediction.
+
+The posterior mean is cheap to compute. Between two consecutive residuals the function $S$ is linear, so the posterior of $u$ is a mixture of $n+1$ truncated normal distributions, and its mean has a closed form that costs $O(n\log n)$ (\cref{prop:exact}). To these scales we add one more parameter, which separates the asymmetry of the likelihood from the level $\tau$. For a real number $p$, let $\rho_p(x)=x(p-\ind\{x<0\})$, and let $M_p(r;\sigma,s^2)$ be the mean of the density proportional to $\exp\{-\sum_i\rho_p(r_i-u)/\sigma\}\,\varphi(u;0,s^2)$, where $\varphi(\cdot\,;0,s^2)$ is the $\N(0,s^2)$ density. We call $p$ the \emph{shape}. With $p=\tau$ we recover the posterior mean of \cref{sec:analysis}, and other values of $p$ let the rule follow a different order statistic, as we show below.
+
+\begin{theorem}[Center--shape duality]\label{thm:duality}
+For all $r\in\R^n$, $b,p\in\R$ and $\sigma,s>0$, with $h=s^2/\sigma$,
+\[
+b+M_p\big(r-b\one;\sigma,s^2\big)=M_{p+b/(nh)}\big(r;\sigma,s^2\big).
+\]
+\end{theorem}
+
+Centering the prior at $b$ and changing the asymmetry of the loss are thus one and the same operation. The reason is that two check losses with different shapes differ by a linear function, $\rho_{p'}(x)-\rho_p(x)=(p'-p)x$. Changing the shape from $p$ to $p'$ therefore multiplies the likelihood by $\exp\{n(p'-p)u/\sigma\}$, up to a constant, and multiplying a Gaussian prior by the exponential of a linear function moves its center, here by $n(p'-p)h$. As a consequence the rules $\{M_p\}$ do not depend on the level, and $\tau$ enters only through the loss that is used to select one of them. The next result describes the two ends of the family.
+
+\begin{theorem}[Ends of the family]\label{thm:two-ends}
+Let $\kappa=s/\sigma$ and $g(r)=M_p(r;\sigma,s^2)-M_p(0;\sigma,s^2)$.
+\begin{enumerate}[(a),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item If $p\in(0,1)$ and $pn\notin\Z$, then $g(r)\to r_{(\lceil pn\rceil)}$ as $\sigma\to0$ with $s$ fixed.
+\item As $s\to\infty$ with $\kappa$ fixed, $g(r)\to\lam_n(\kappa;p)\,\bar r$, where $\bar r$ is the mean of the residuals. The weight $\lam_n$ is continuous in $\kappa$ with values in $(0,1)$, all of them when $p\in(0,1)$.
+\item $g$ is nondecreasing in each residual and $1$-Lipschitz in the sup norm.
+\end{enumerate}
+\end{theorem}
+
+Both ends are familiar. The first, with $p=\tau$, is the mode of \cref{sec:analysis}, and other shapes give every order statistic of the group. The second is the shrunken mean of a Gaussian mixed model, whose Bayes rule is therefore a limit of the family at every level (\cref{cor:blup}). The shape $p$ determines which order statistic the rule follows, $\kappa$ how much weight the data receive against the prior, and $s$ the scale on which the rule bends. Between the two ends lies a shape that neither of them can produce. Take a single observation and a shape $p$ close to one. When the observation is low, the rule hardly reacts to it and stays near the prior, and when it is high, the rule follows it almost one for one. We call this shape a hockey stick (\cref{fig:family}). \Cref{fig:family} shows what the family looks like for a group with a single observation, plotting the predicted effect against the residual $r_1$ of that observation. In panel (a), at $\tau=0.95$, the order statistic is the diagonal (black), which follows the observation one for one, and the shrunken means are lines of slope below one (grey), which follow it only in part. The hockey sticks (blue) lie between them, flat for low residuals and close to the diagonal for high ones. The dotted curve is the posterior mode of \cref{sec:analysis}, the residual clipped to an interval, shown for comparison. We omit $\tau=0.05$, because its picture is the mirror image of panel (a): the check loss satisfies $\rho_{1-p}(-x)=\rho_p(x)$ and the prior is symmetric. Panel (b) shows the median, where the picture is symmetric and the intermediate members flatten on both sides, so no hockey stick appears. Panel (c) shows how much the linear end trusts the data. Its weight $\lam_n$ is the fraction of the group mean that it keeps, from $0$, which ignores the group, to $1$, which takes the mean as it is. The weight grows with $n\kappa$, the number of observations times the ratio of prior to noise, and it grows more slowly at extreme levels.
+
+In a location--scale model for the groups, the Bayes rule for a single observation is a smooth hockey stick, a branch of a hyperbola with one flat and one steep asymptote (\cref{prop:hyperbola}), and the same shape appears in real data, where with thousands of groups the best prediction from a single observation can be estimated directly, as the quantiles of a second residual of a category given the first (\cref{fig:oneshot}). At the level $0.95$, where the first residual is below its median the slope of these quantiles is between $-0.03$ and $0.40$, so the prediction barely moves with the observation, and where it is above, the slope is between $0.64$ and $0.90$, so the prediction follows it closely. The median, in contrast, is close to a line (\cref{tab:oneshot}). Neither end of the family can reproduce this, since the order statistic has slope one everywhere and the shrunken mean has the same slope everywhere. Our family contains both shapes, the line at its linear end and the hockey stick between its two ends, and by \cref{thm:duality} the same members are available at every level.
+
+\begin{figure*}[t]
+\centering
+\figslot{figures/fig_family.pdf}{\textwidth}{2.1in}{Members of the family for one support observation and the shrinkage weight of the linear end. Generated by \texttt{scripts/fig\_theory.py}.}
+\caption{(a), (b) Members of the family for one observation at $\tau=0.95$ and $\tau=0.5$. (c) Weight $\lam_n$ of the linear end (\cref{thm:two-ends}).}
+\label{fig:family}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\figslot{figures/fig_oneshot.pdf}{\textwidth}{1.9in}{One panel per dataset: quantiles of a second residual by decile of the first. Written by \texttt{scripts/make\_figures.py}.}
+\caption{Best rule for one observation on real data: quantiles of a second residual given the first. Dashed: Gaussian mixed model. Blue: rule learned by HSS.}
+\label{fig:oneshot}
+\end{figure*}
+
+\subsection{Training and Calibration}\label{sec:method}
+
+We extend the family to a predictor by placing it on top of a regressor of the covariates.
+
+\begin{definition}[The family]\label{def:family}
+A member is $\theta=(p,c,s,\kappa)$ with $p,c\in\R$ and $s,\kappa>0$. On a support of $m$ residuals $r$, with $p_m=p+c/m$, it is the rule
+\begin{equation}\label{eq:family}
+g_\theta(r)=M_{p_m}\big(r;\tfrac{s}{\kappa},s^2\big)-M_{p_m}\big(0;\tfrac{s}{\kappa},s^2\big).
+\end{equation}
+The \emph{backbone} is a regressor $f$ of the response on the covariates that does not use the category. With $r_i=y_i-f(x_i)$, the prediction for a query $x_0$ of a category with $m$ observations is
+\begin{equation}\label{eq:predictor}
+\hat q(x_0)=f(x_0)+g_\theta(r)+\delta_m,
+\end{equation}
+with one offset $\delta_m$ per support size.
+\end{definition}
+
+By \cref{thm:duality}, $g_\theta$ is at every support size, up to a constant, the posterior mean of a single working model, with prior $\N(cs\kappa,s^2)$ and an asymmetric Laplace likelihood of shape $p$ and scale $s/\kappa$. For $p$ outside $(0,1)$ the second factor is no longer a likelihood, but the density of $u$ remains proper and the rule is well defined. We train all four parameters. Fixing $p=\tau$ and $c=0$ and choosing the two scales by marginal likelihood, as is usual, would place the rule at the order-statistic end. The family contains the pooled predictor, the order statistics, empirical Bayes at every temperature and, as a limit, the mixed-model predictor (\cref{tab:members}).
+
+The parameters are chosen by the loss of the task, evaluated on training groups in the same form as at prediction time. As in few-shot learning \citep{vinyals2016matching}, we call this unit an \emph{episode}: a support of $m$ observations of a training group and one more observation of the same group as query, with residuals $(r,r_0)$. For each $m$ in a set $\mathcal M$ of support sizes, we collect in $\mathcal E_m$ the leave-one-out episodes of $m+1$ random observations of every group that has them, and we select one member for all sizes,
+\begin{equation}\label{eq:train}
+\begin{aligned}
+\hat\theta&\in\argmin_{\theta\in\Theta}\ \frac{1}{|\mathcal M|}\sum_{m\in\mathcal M}\min_{\delta\in\R}\Rhat_m(\theta,\delta),\\
+\Rhat_m(\theta,\delta)&=\frac{1}{|\mathcal E_m|}\sum_{(r,r_0)\in\mathcal E_m}\rhot\big(r_0-g_\theta(r)-\delta\big),
+\end{aligned}
+\end{equation}
+over a box $\Theta$. The criterion is the pinball loss of the task with the best offset of each size, and each evaluation is in closed form. Any regressor can serve as backbone, with one precaution. The family is trained on residuals, and a flexible learner (one that can fit each training group closely, such as boosted trees or a network) leaves residuals on its training groups that are smaller than those of a new group. Such a learner must therefore be cross-fitted by groups, so that the residuals of each group come from a model that never saw it. In our experiments the family is trained on five candidates, namely two linear fits, boosted trees for the mean and for the $\tau$-quantile, and a network, and the one with the smallest criterion is kept (\cref{app:implementation}). Since training is empirical risk minimization over four parameters, the trained rule is, up to the optimization error and a term of order $\sqrt{\log G/G}$ in the number $G$ of groups, no worse than any member of the family with its best offsets, which includes every order statistic, the mixed-model predictor and tempered empirical Bayes (\cref{thm:oracle}).
+
+The offsets are then calibrated on held-out groups. Groups are split into folds, and all of the above is computed without the fold of the group to which it is applied. For a support size $m$, each of $K$ held-out groups with more than $m$ observations contributes one random episode and its score $y_0-f(x_0)-g_{\hat\theta}(r)$, and $\hat\delta_m$ is the $\lceil\tau(K+1)\rceil$-th smallest score. The predictor \eqref{eq:predictor} with the trained member $\hat\theta$ and these offsets is \emph{hockey-stick shrinkage} (HSS), summarized in \cref{alg:fam}.
+
+\begin{theorem}[Coverage given the support size]\label{thm:coverage}
+Let the groups be i.i.d.\ and let $f$ and $\hat\theta$ not depend on the calibration and test groups. For a random episode of size $m$ of a test group,
+\[
+\tau\le\Prob\{y_0\le\hat q(x_0)\}\le\tau+\frac{1}{K+1},
+\]
+the upper bound for almost surely distinct scores. The same holds for a new observation of a group with exactly $m$ observations if the observations of a group are exchangeable and independent of its size.
+\end{theorem}
+
+\Cref{thm:coverage} makes no assumption on the distribution of the noise, on the backbone or on the trained parameters. The coverage it guarantees is marginal over the categories with $m$ observations. Coverage conditional on each category is not attainable from its own observations alone with fewer than $\tau/(1-\tau)$ observations, nineteen at $\tau=0.95$. A distribution-free guarantee that uses only the $n$ observations of a category must predict with the $\lceil\tau(n+1)\rceil$-th smallest of them, which exists only when $n\ge\tau/(1-\tau)$. With fewer observations, even the largest one covers a new observation with probability $n/(n+1)<\tau$ (\cref{cor:kn1}). Conditional on the calibration groups, the coverage follows a $\mathrm{Beta}(j,K+1-j)$ distribution with $j=\lceil\tau(K+1)\rceil$ (\cref{prop:pac}). This extends \cref{cor:kn1} from the $n$ observations of one group to the $K$ calibration groups, and since $K$ is large, the distribution concentrates around $\tau$. Finally, a prediction costs $O(m\log m)$ and conditions on the observations of a new category without refitting anything, whereas a model that takes the category as an input has to be refitted.
+
+\begin{algorithm}[H]
+\caption{Hockey-stick shrinkage (HSS)}\label{alg:fam}
+\begin{algorithmic}[1]
+\REQUIRE groups, level $\tau$, support sizes $\mathcal M$, candidate backbones
+\STATE split the groups into folds $\F_1,\dots,\F_V$ at random
+\FOR{$v=1,\dots,V$}
+\STATE fit each backbone on the groups outside $\F_v$
+\STATE compute the residuals of those groups; for a flexible backbone, out of sample, by cross-fitting it over them by groups
+\STATE build the episodes $\mathcal E_m$, $m\in\mathcal M$, from those residuals
+\STATE train $\hat\theta$ by \eqref{eq:train} on each backbone; keep the best pair
+\STATE split $\F_v$ at random into two halves, $\Cal$ and $\mathcal T$
+\STATE $\hat\delta_m\leftarrow$ the $\lceil\tau(K+1)\rceil$-th smallest score of the $K$ groups of $\Cal$ with more than $m$ observations, for each $m$
+\STATE predict $f(x_0)+g_{\hat\theta}(r)+\hat\delta_m$ for the groups of $\mathcal T$; exchange $\Cal$ and $\mathcal T$
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}

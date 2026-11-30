@@ -1,0 +1,40 @@
+% ======================================================================
+\section{Quantile Regression with Group Effects}\label{sec:analysis}
+
+\subsection{Setting}\label{sec:setup}
+
+We observe $G$ groups, and group $g$ has $n_g$ observations $(x_{gi},y_{gi})$ of covariates and a response. For a level $\tau\in(0,1)$, the quantile mixed model assumes
+\[
+Q_\tau(y_{gi}\mid x_{gi},u_g)=f(x_{gi})+u_g,\qquad u_g\sim\N(0,s^2),
+\]
+where $u_g$ is the effect of group $g$, a shift shared by all its observations, and $f$ is the fixed part, which describes how the covariates act in every group. In classical quantile mixed models $f$ is linear, $f(x)=x^\top\beta$ \citep{geraci2007quantile}, while in GPBoost it is an ensemble of trees fitted by gradient boosting \citep{sigrist2022gaussian}. We write $r_{gi}=y_{gi}-f(x_{gi})$ for the residuals, $\rhot(r)=r(\tau-\ind\{r<0\})$ for the check loss and, for one group with residuals $r_1,\dots,r_n$, $S(u)=\sum_i\rhot(r_i-u)$. The working likelihood is the asymmetric Laplace density, which is proportional to $\exp\{-\rhot(r)/\sigma\}$, and we let $h=s^2/\sigma$.
+
+A predictor receives $m$ observations of a group, which we call the \emph{support}, and the covariates $x_0$ of one more observation, the \emph{query}, and it must predict the $\tau$-quantile of the query response $y_0$. A good predictor has a small pinball loss $\E\rhot(y_0-\hat q)$ and a coverage $\Prob(y_0\le\hat q)$ equal to $\tau$ for every support size $m$. All the methods that we consider predict $\hat q=f(x_0)+g(r)$, the fixed part plus a function $g$ of the residuals $r$ of the support, possibly shifted by a constant. Following the empirical Bayes literature, we call $g$ a \emph{rule}. For more details on rules in empirical Bayes, see \citet{efron1972limiting} and \citet{efron2010large}.
+
+\subsection{Group Effects Fitted with the Check Loss}
+
+A group effect learned with the check loss minimizes $S(u)+P(u)$, where the penalty $P$ is minus the logarithm of a prior density or a weight decay. The minimizer has a closed form.
+
+\begin{lemma}[Median formula; \citealp{li2009new}]\label{thm:penalty}
+Let $P:\R\to\R$ be convex with a minimum, $P'_+$ its right derivative and $\mu_k=\inf\{u:P'_+(u)\ge\tau n-k\}$, $k=0,\dots,n$. The median of the $2n+1$ numbers $r_1,\dots,r_n,\mu_0,\dots,\mu_n$ minimizes $S+P$.
+\end{lemma}
+
+The numbers $\mu_k$, which we call \emph{centers}, depend on the penalty but not on the data, so the fitted effect is always either one of the residuals of the group or one of these constants. The Gaussian prior makes this concrete. Its penalty is $P(u)=u^2/(2h)$, and its centers $\mu_k=h(\tau n-k)$ are evenly spaced at distance $h$. When $h$ is large compared with the residuals, the centers lie far outside the data and the median falls on the sample quantile $r_{(\lceil\tau n\rceil)}$, so the prior has no effect at all. For a single observation the fitted effect is $r$ clipped to the interval $[-(1-\tau)h,\tau h]$, which follows the observation inside the interval and stays at its ends outside. \citet{li2009new} state the formula for strictly convex penalties, and \cref{prop:penalty-full} extends it to every convex penalty, including the $\ell_1$ penalty of \citet{koenker2004quantile}. Once the fitted effect is known to be an order statistic, its coverage follows from a classical result on tolerance limits \citep{wilks1941determination}, which gives the probability that a new observation falls below the $k$-th smallest of $n$ whatever their distribution.
+
+\begin{corollary}[Coverage of an order statistic]\label{cor:kn1}
+If the residuals of a group and that of a new observation are exchangeable and almost surely distinct, then $\Prob(r_{\rm new}\le r_{(k)})=k/(n+1)$. If they are i.i.d.\ given the group, with a continuous law, the share of the future responses of the group below $r_{(k)}$ has the $\mathrm{Beta}(k,n+1-k)$ distribution.
+\end{corollary}
+
+The coverage therefore depends only on the position $k$ of the order statistic and on the size $n$ of the group, not on the level $\tau$, and when $n$ is small it can be far from $\tau$. Take for example $\tau=0.95$, where the sample quantile of a group with fewer than twenty observations is simply its largest residual, and a new observation falls below it with probability $1/2$, $2/3$ and $3/4$ when the group has one, two and three observations. This is the dotted curve of \cref{fig:coverage}. The lemma is not limited to models that state a prior, and it also describes the methods used in practice.
+
+\begin{proposition}[Common objective]\label{prop:one-objective}
+For fixed scales, the Fisher--Laplace approximation of GPBoost, the h-likelihood \citep{lee1996hierarchical} and the model $f(x)+e_g$ with a scalar embedding $e_g$ of the category, trained with pinball loss and the weight decay $\|e\|_2^2/(2h)$, have the same fit: the minimizer over $f$ and $u\in\R^G$ of
+\[
+\sum_{g,i}\rhot\big(y_{gi}-f(x_{gi})-u_g\big)+\frac{1}{2h}\,\|u\|_2^2 .
+\]
+With an embedding of any width and a linear head, penalized together, the group effects are all zero or each minimizes $S_g(u)+u^2/(2h)$, for one $h$ common to all groups.
+\end{proposition}
+
+All of these estimators, then, return either an order statistic of the group or a constant, and whenever they return the order statistic they inherit the coverage of \cref{cor:kn1} (\cref{prop:emb} treats the case of the linear head). The case of a single observation shows that tuning the weight decay offers no way out. A weak decay returns the residual itself, which a new response exceeds half of the time, and a strong decay returns the pooled fit, which ignores the observation. Every value in between returns the residual clipped to an interval, so whenever the prediction uses the observation, it also inherits its calibration.
+
+One might be tempted to think that the natural fix is to replace the mode by the posterior mean while keeping the scales chosen by marginal likelihood. However, as shown in \cref{thm:scale,prop:locking}, this does not solve the problem. The selected scale $\hat\sigma$ is at most twice the mean check loss of the fixed part, and as $\sigma$ decreases the posterior mean itself approaches the sample quantile. This is the second panel of \cref{fig:coverage}, where the band contains \NumBandMean\% of the new prices. A second fix is to recalibrate the mode with one offset per group size, a variant of the conformalized quantile regression \citep{romano2019conformalized} that \citet{nava2026laplace} suggest for their Gaussian process quantiles but do not evaluate on grouped data, where the predicted quantiles are corrected by a single offset learned on held-out data. This restores the coverage, but it leaves the predictor unchanged, an order statistic shifted by a constant. In a Gaussian mixed model with equal variances within and between groups, its excess risk over an oracle (a predictor that knows the true effect of the group) is between \NumGmmLo\% and \NumGmmHi\% larger than that of the Bayes rule, for groups of up to ten observations at the levels $0.5$, $0.9$ and $0.95$. With a single observation, its results are even worse than those obtained by ignoring the group whenever the variance between groups is smaller than the variance within them (\cref{prop:recal}).
