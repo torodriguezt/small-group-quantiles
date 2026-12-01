@@ -235,6 +235,59 @@ Comprobación con la tarea de **pronóstico** (la consulta es la fila más recie
 Para repetirlo con tres semillas y todas las cajas negras: `PY=.venv/bin/python WORKERS=8 bash run_v06.sh real
 blackbox tables` (ver `docs/V06.md`).
 
+## 2026-11-30 — comprobación de v0.6 en la máquina de la corrida (i5-12450H)
+
+Antes de lanzar `run_v06.sh` aquí:
+
+- `pytest tests`: 31 de 31 pasan (incluidas las 12 nuevas de `test_family_one.py` y `test_family_kernel.py`).
+- Humo de `run_blackbox_v06.py` en Wages (`--smoke --backbones T TQ N --kernel F Z --index t`) con **todas** las
+  cajas negras, incluidas GPBoost y CatBoost, que no se habían corrido con los métodos nuevos: 141 s, ningún
+  `FAILED`, los 25 métodos con pérdida finita. El de v0.5 tardaba 52 s.
+- Humo de `run_real_v06.py` con las mismas opciones: 165 s, sin fallos.
+- `aggregate_v06.py --ref FAMK` sobre esas salidas, sin simulación v0.6: escribe las tablas y el punto de control
+  con el criterio 1b.
+
+| Archivo | Qué faltaba | Qué se cambió |
+|---|---|---|
+| `correr_v06.sh` (nuevo) | `run_v06.sh` no guarda log ni tiempo por etapa, y una etapa con corridas `FAILED` termina con código 0 | Lanzador como `correr_todo.sh`: una etapa a la vez, log en `results/logs/v06_<etapa>.log`, segundos y número de líneas `FAILED` en `results/logs/v06_resumen.txt`, sin suspensión. `run_v06.sh` no se tocó |
+
+`run_v06.sh` no incluye la simulación (`run_sim_v06.py`, nunca ejecutado), así que `results/tables_v06/sim.md`
+saldrá vacío.
+
+## 2026-11-30 — la corrida v0.6 se cortó por falta de memoria
+
+`correr_v06.sh` con `WORKERS=8`: `real` terminó (45/45, 10 264 s). `blackbox` arrancó a las 03:08 y a las 07:20 el
+kernel se quedó sin memoria: los 8 procesos de vehículos ocupaban entre 0.9 y 1.5 GB cada uno (14 GB en la
+máquina). El kernel mató a VS Code y systemd cerró su grupo de procesos (`snap.code...scope: Failed with result
+'oom-kill'`), que incluía la corrida, porque se había lanzado desde la terminal de VS Code. No quedó línea de fin en
+`v06_resumen.txt` ni `FAILED` en el log.
+
+Quedaron 30 de 45 corridas de `blackbox` (airbnb, auimport y rossmann completos; vehicles 3/9; wages 0/9). Se
+perdieron las 6 de vehículos que estaban a medias (unos 75 minutos cada una). Para seguir: `WORKERS=5` y
+`systemd-run --user --scope` para que la corrida tenga su propio grupo de procesos. No se cambió código.
+
+## 2026-11-30 — relanzamiento de `blackbox` v0.6 y `results/` en git
+
+- Relanzado a las 15:06 con `WORKERS=5 systemd-run --user --scope --unit=teb-v06-blackbox bash correr_v06.sh
+  blackbox tables`. Faltaban 6 corridas de vehículos y 9 de Wages.
+- A pedido de Tomás se desactivó la línea `/results/` de `.gitignore` para pasar los resultados a otro agente (que
+  luego los quitará). `results/` ocupa 595 MB: 581 MB son los 171 `.npz` (ninguno pasa de 20 MB), que
+  `aggregate.py` necesita para los intervalos y las comparaciones pareadas. Lo que entre en un commit queda en la
+  historia de git aunque después se borre.
+
+## 2026-11-30 — `results/` vuelve a `.gitignore`; CSV de tablas para el manuscrito
+
+- Tomás pidió deshacer el cambio de `.gitignore`: `/results/` vuelve a estar ignorado. No se hizo ningún commit
+  con resultados.
+- `experiments/export_csv.py` (nuevo) junta en `docs/tablas_paper.csv` (formato largo) todas las tablas que pide
+  `paper/main.tex` y `docs/tablas_paper_LEEME.md` describe cada una. Fuentes: `data/*.json`, `cells.json` de
+  `aggregate_v06.py`, `results/sim/sim.jsonl` (la simulación es la de v0.5: `run_sim_v06.py` no se ha corrido) y
+  los `.json` de cada corrida para los tiempos. Primera versión generada a las 15:13 desde `results/parcial_v06`,
+  con `blackbox_v06` incompleto (30/45 corridas: faltan vehículos a τ = 0.95 y todo Wages).
+- Lo que el `.tex` pide y el CSV no tiene: School, Labor y Orthodont (no están en la corrida); `lqmm`; los
+  diagnósticos de `thm:scale` (κ(m⁺) y las cotas de la parte (b)); el cuantil predictivo posterior; el número de
+  folds V como ablación; la cobertura del intervalo (q̂₀.₀₅, q̂₀.₉₅).
+
 ## 2026-12-01 — dos comparadores más, dos diseños de simulación y exportación para el manuscrito
 
 Escrito en el portátil de escritura (macOS, Python 3.9, gpboost 1.8.0), sin tocar los resultados de la corrida.
@@ -284,3 +337,94 @@ nivel 0.5: lineal −13.6 %, árboles pequeños −17.6 %. Por eso los valores p
 - El tiempo de un ajuste de `GPBtree-FL` en los datos completos: 11 s en 2.000 grupos de Wages. Cronometrar uno en
   Vehicles antes de lanzar todo.
 - Los dos diseños nuevos y `LQMM` en la simulación completa.
+
+## 2026-11-30 — plan del 1 de diciembre: corridas 2–4 en esta máquina
+
+- Se trajeron los 7 commits de `origin/main` (LQMM, `GPBtree-FL`, `run_addon.sh`, diseños `skew_effects` y
+  `small_var`). Solo tocan `gpboost_trees`, que la corrida 1 en curso no usa. El conflicto en esta bitácora se
+  resolvió dejando las entradas en orden de fecha. `pytest tests`: 40 de 40 pasan.
+- La corrida 5 (TabPFN y TabICL, GPU) no se corre aquí.
+- Humo de `run_sim_v06.py` (`skew_effects` y `small_var`, τ = 0.9, 1 réplica): sin fallos; **26 minutos por
+  corrida** en un proceso con la máquina cargada. Con 30 réplicas serían 1 200 corridas, unas 65 h con 8
+  procesos (el plan estimaba 26 h). Tomás decidió **10 réplicas por ahora** (400 corridas); se pueden completar
+  después relanzando con `--reps 30`, porque las réplicas hechas se saltan.
+- Simulación lanzada a las 17:24 con 6 procesos en la unidad `teb-sim06.scope` → `results/sim_v06/sim.jsonl`;
+  log en `results/logs/sim06.log` y `sim06_resumen.txt`.
+
+| Archivo | Qué faltaba | Qué se cambió |
+|---|---|---|
+| `correr_resto.sh` (nuevo) | Encadenar las corridas 2 y 3 tras la 1, y el paso `merge tables export` tras la simulación | Espera a `teb-v06-blackbox.scope`, corre `run_addon.sh real` y `blackbox`, espera a `teb-sim06.scope` y corre `merge tables export`, con log y tiempo por etapa en `results/logs/resto_*`. Lanzado a las 17:06 en la unidad `teb-resto.scope` con `WORKERS=5` |
+
+| Archivo | Qué fallaba | Qué se cambió |
+|---|---|---|
+| `experiments/run_addon.py` | Importaba numpy antes de que `run_blackbox` fijara `OMP_NUM_THREADS=1` y compañía, así que cada proceso usaba todos los hilos del BLAS. Con la etapa `real` (5 procesos) y la simulación (6) a la vez, la carga llegó a 36–42 en 12 hilos y la simulación corría al 45% de un núcleo por proceso | Las variables de hilos se fijan antes de importar numpy, como en `run_real.py` y `run_sim.py`. Solo cambia el paralelismo, no los resultados. Corregido a las 18:20 del 30 de noviembre; los procesos de vehículos de la etapa `real` que ya corrían siguieron con el problema |
+
+## 2026-11-30 — las corridas de LQMM con BLAS multihilo no se pueden fusionar
+
+`merge_addon.py` (en una copia temporal, ya borrada) rechazó 36 de las 45 corridas de `run_addon.sh real`: los
+grupos y episodios coinciden, pero los métodos de control (pooled, BLUP, OS, MODE_EB, EB) difieren de la corrida
+principal entre 1e-5 y 5e-3 en términos relativos por episodio, y la tolerancia es 1e-8. Son las corridas de
+airbnb, auimport, rossmann y vehicles, hechas antes del arreglo de hilos de `run_addon.py`; en las 9 de Wages,
+hechas después, la diferencia es exactamente 0. No se cambió la tolerancia: las 36 corridas se apartaron a
+`results/real_addon_multihilo/` y se relanzaron a las 19:01 con un hilo por proceso (`WORKERS=2`, unidad
+`teb-lqmm-real.scope`, log `results/logs/resto_real_repeticion.log`). La etapa `blackbox` de `run_addon.sh`
+arrancó a las 18:19, después del arreglo, así que no tiene este problema.
+
+Resultado con lo que sí se fusionó (Wages, 15 celdas, protocolo cerrado): `LQMM` −8.5 % de pérdida relativa media,
+`FAMK` −19.6 %, BLUP −7.2 %, TEB −13.0 %; `LQMM` es significativamente peor que `FAMK` en las 15 celdas.
+
+### 2026-12-01 — run_addon.sh: el export ya no sobrescribe `docs/tablas_paper.csv`
+
+- **Archivo:** `run_addon.sh`, etapa `export`.
+- **Qué pasaba:** escribía `docs/tablas_paper.csv` (y su `_LEEME.md`) con `--ref FAM1_BB`, encima del CSV del 30 de noviembre (tablas v0.6, referencia FAMK, 19.123 filas).
+- **Qué cambié:** la salida es ahora `docs/tablas_paper_plus.csv` (y `docs/tablas_paper_plus_LEEME.md`). La referencia sigue siendo FAM1_BB y nada más cambió. El archivo se reemplazó de forma atómica porque la etapa `blackbox` del mismo script estaba corriendo.
+- **Resultado:** el CSV con FAMK se conserva y el de la corrida con LQMM y GPBtree-FL queda aparte.
+- **LQMM en datos reales:** la repetición con un hilo pasó los controles en las 45 corridas. En la unión temporal, con FAMK como referencia, LQMM tiene −26.2 % de pérdida relativa media (FAMK −36.6 %, BLUP −24.8 %) y es significativamente peor que FAMK en las 72 celdas.
+
+## 2026-12-01 — ablaciones y cobertura del intervalo añadidas al CSV
+
+Tomás pidió añadir lo que faltaba de la lista de ablaciones: cuantil predictivo posterior, número de folds V, moda
+con λ ajustado contra media con c ajustado, y la cobertura del intervalo (q̂ 0.05, q̂ 0.95). Esa lista salió de
+`paper/main.tex` (la versión centrada en TEB); el manuscrito vigente es `paper_v07/`, cuyo método es HSS
+(`FAM1_BB`). Las ablaciones se hicieron sobre los métodos en forma cerrada, como las plantea ese texto. Nada de
+lo que ya existía cambió de definición.
+
+| Archivo | Qué faltaba | Qué se añadió |
+|---|---|---|
+| `teb/predictive.py` (nuevo) | El cuantil predictivo posterior del modelo Laplace asimétrica × normal | `post_pred_quantile`: cuantil τ de la ley predictiva de un residuo nuevo (acción de Bayes para la pinball si la ALD fuera la ley verdadera), en forma cerrada por tramos y resuelto con Newton acotado; `select_c_ppq`: su temperatura con el criterio leave-one-out de TEB (un offset por clase de tamaño), evaluado en una submuestra de 20 000 filas leave-one-out porque cada cuantil es una búsqueda de raíz |
+| `experiments/run_ablation.py` (nuevo) | Correr esas ablaciones sin repetir la corrida principal | Envuelve `run_real.py`. `--rules lite --ppq`: pooled, BLUP, OS, MODE_EB, MODE, EB, TEB más `PPQ_EB` (escalas EB) y `PPQ` (temperatura ajustada). `--V k`: los métodos de `teb.pipeline.fit_fold` sin los extras, con k folds de grupos |
+| `experiments/ablation_tables.py` (nuevo) y `experiments/export_csv.py` | El CSV no tenía cobertura del intervalo ni diferencias pareadas entre moda y media | Tablas `interval_coverage`, `ablation_mode_mean`, `ablation_ppq` y `ablation_folds`; opciones `--ablation`, `--boot`, `--min-groups`; notas de las tablas nuevas en el `_LEEME.md` que genera |
+| `actualizar_csv.sh` (nuevo) | Regenerar `docs/tablas_paper.csv` sin riesgo de perder filas | Exporta a `results/ablation/_csv` y solo reemplaza el archivo si todas las filas actuales siguen idénticas en el nuevo (salvo las dos tablas que dependen de corridas en curso) |
+| `correr_ablaciones.sh` (nuevo) | Encadenar las tres corridas | Etapas `ppq`, `V2`, `V8` y al final `actualizar_csv.sh`; logs en `results/logs/ablacion_*` |
+| `tests/test_predictive.py`, `tests/test_ablation_tables.py` (nuevos) | — | 6 pruebas: la función de distribución predictiva contra integración numérica (error < 1e-7), su densidad contra el cociente de verosimilitudes marginales de `teb.core.posterior`, el cuantil bajo el modelo simulado (cobertura 0.9495 con nominal 0.95 y pérdida no mayor que la media posterior con la mejor constante), la selección de temperatura, la igualdad del fold reducido con `fit_fold`, y la banda sobre puntajes conocidos |
+
+Comprobaciones antes de lanzar (Wages, τ = 0.95, semilla 0):
+
+- `--rules lite --ppq`, V = 4: los siete controles dan diferencia **0** con `results/real_v06` (pérdida, cobertura y
+  cobertura cruda por grupo). 179 s.
+- `--rules v05`, V = 4: los once métodos, incluidas `FAM_A`, `FAM_B` y `FAM`, dan diferencia **0** con la corrida
+  principal, así que V = 4 no se repite: sale de `results/real_v06`. 195 s. Con V = 8: 401 s.
+- La banda de `interval_coverage` coincide con `paper_v07/scripts/episodes.interval` (diferencia 5e-7, el redondeo
+  del CSV).
+- Entrenar la familia de una regla (`FAM1_*`) cuesta unos 150 s por fold y la de backbone de árboles otros 75 s; por
+  eso la ablación de V **no** incluye `FAM1_BB` ni `FAMK`. Hacerla para HSS con backbone de árboles serían unas
+  15–20 horas de núcleo más; queda sin correr hasta que Tomás lo decida.
+
+`docs/tablas_paper.csv` se regeneró a las 06:46 con `actualizar_csv.sh`: las 19.123 filas anteriores siguen
+idénticas y hay 3.176 nuevas (`interval_coverage` 2.852, `ablation_mode_mean` 324). Referencia FAMK, como estaba.
+
+Corrida lanzada a las 06:44 en la unidad `teb-ablacion.scope` con `WORKERS=1` (el hilo que quedaba libre; la
+simulación usa 6 y la caja negra 5): `ppq`, luego `V2`, luego `V8`, 45 corridas cada una. `pytest tests`: 46 de 46 pasan.
+
+Resultados de las dos tablas que no necesitaban corrida (72 celdas con al menos 200 grupos, tres asignaciones):
+
+- **Banda 0.05–0.95** (nominal 0.90; m = 1, 2, 3, 5; media de los 5 datasets). Con el offset por tamaño todos los
+  métodos quedan entre 0.899 y 0.900. Sin offset: `FAMK` 0.900, `FAM1_BB` 0.901, TEB 0.861, CatBoost 0.853,
+  Emb-MLP 0.807, LightGBM 0.726, GPB-FL 0.351 (0.190 con m = 1), GPB-TKC 0.332. Reducción del ancho medio frente
+  al predictor agrupado, ya calibrados: `FAMK` 35.0 %, `FAM1_BB` 33.3 %, `FAM1` 30.8 %, `FAM` 30.1 %, TEB 29.5 %,
+  2STEP 27.2 %, Emb-MLP 26.6 %, BLUP 26.0 %, GPB-FL 25.1 %, LightGBM 24.3 %, Emb-add 23.2 %, GPB-TKC 22.0 %,
+  CatBoost 20.9 %. `FAMK` tiene la banda más estrecha en los cinco datasets.
+- **Moda contra media.** `MODE` − `TEB` = +1.44 puntos de media (la moda es significativamente peor en 58 celdas y
+  mejor en 7); en las escalas EB, `MODE_EB` − `EB` = +1.17 (peor en 57, mejor en 6). Por nivel, `MODE` − `TEB`:
+  +1.71 (0.05), +0.89 (0.5), +1.73 (0.95). La temperatura aporta poco en este protocolo: `EB` − `TEB` = +0.15
+  (TEB mejor en 37 celdas, EB mejor en 24; en Rossmann y AU imports gana EB) y `MODE_EB` − `MODE` = −0.12.
