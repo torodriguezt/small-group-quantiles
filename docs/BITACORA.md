@@ -428,3 +428,193 @@ Resultados de las dos tablas que no necesitaban corrida (72 celdas con al menos 
   mejor en 7); en las escalas EB, `MODE_EB` − `EB` = +1.17 (peor en 57, mejor en 6). Por nivel, `MODE` − `TEB`:
   +1.71 (0.05), +0.89 (0.5), +1.73 (0.95). La temperatura aporta poco en este protocolo: `EB` − `TEB` = +0.15
   (TEB mejor en 37 celdas, EB mejor en 24; en Rossmann y AU imports gana EB) y `MODE_EB` − `MODE` = −0.12.
+
+## 2026-12-01 — por qué la caja negra de GPBoost con árboles tarda días (diagnóstico, sin cambios de código)
+
+No se cambió nada del código ni de la corrida; esto es solo lo que se midió a las 17:30–18:00.
+
+**Síntoma.** En `results/logs/resto_blackbox.log` casi todos los ajustes de `GPBtree-FL` tardan 2–7 minutos (300
+rondas) o 6–25 minutos (1000 rondas), pero algunos tardan horas con la misma configuración y los mismos datos:
+
+- Airbnb, tau 0.5, asignación 2: once ajustes de 121–323 s y uno de 18.231 s.
+- AU imports, tau 0.05, asignación 1: un ajuste de 24.603 s; los otros, de 800–2.738 s.
+- AU imports, tau 0.5, asignación 1 (1000 rondas): seis ajustes de 336–440 s; el séptimo (fold 3, repetición 1)
+  llevaba más de 14 horas a las 18:00.
+- La selección de hiperparámetros (5 ajustes) tardó menos de 20 minutos en una tarea de AU imports, 11 horas en
+  otra, y en dos más no había terminado tras 13 y 15 horas.
+
+**Causa.** Se repitió ese séptimo ajuste fuera de la corrida (AU imports, tau 0.5, asignación 1, fold 3,
+repetición 1, 1000 rondas, 99.418 filas, 4.998 grupos), con tiempo por ronda, la traza de GPBoost 1.8.0 y `gdb`:
+
+- Rondas 2 a 293: 0,2–0,8 s cada una. Ronda 294: 346 s. La 295 iba igual cuando se detuvo.
+- En la ronda 294, la reestimación de la varianza del efecto aleatorio (L-BFGS, que GPBoost repite en cada ronda de
+  boosting) hizo 22 evaluaciones de la verosimilitud. En todas, la búsqueda de la moda de la aproximación de
+  Laplace llegó al máximo de 1000 iteraciones sin converger, con unas 13 reducciones de paso por iteración
+  (medido con `gdb`: 206 iteraciones y 2.680 evaluaciones en 13 s). La búsqueda de línea de L-BFGS también llegó
+  a su máximo y los parámetros quedaron iguales (`cov_pars` 6,19271, escala 0,348356), así que la ronda siguiente
+  empieza en el mismo punto y repite el costo.
+- La pila en las muestras: `GBDT::Boosting` → `REModel::OptimCovPar` → `LBFGSSolver::minimize` →
+  `FindModePostRandEffCalcMLLOnlyOneGroupedRECalculationsOnREScale` (`likelihoods_laplace.h`, línea 477 de v1.8.0).
+  Los límites son `maxit_mode_newton_ = 1000` y `max_number_lr_shrinkage_steps_newton_ = 20`.
+- No es un bucle infinito: cada ronda termina, pero cuesta unas 700 veces más. A 346 s por ronda, las 706 rondas
+  que le faltaban a ese ajuste son unas 68 horas.
+
+La documentación de GPBoost avisa de que con `asymmetric_laplace` la verosimilitud aproximada no es suave y la
+búsqueda de línea de L-BFGS puede fallar (`max_num_restarts_lbfgs`).
+
+**Lo que no es la causa.** La memoria (8 GB libres, sin intercambio activo) y los hilos (un hilo por proceso,
+`OMP_NUM_THREADS=1`) están bien. La simulación va a ritmo constante desde el inicio (unos 3.000 s por corrida).
+
+**Factores menores de la máquina.** El procesador (i5-12450H, 4 núcleos rápidos con dos hilos y 4 lentos) tiene 12
+procesos a la vez y está a 95–96 °C con estrangulamiento térmico continuo (28,8 horas acumuladas en 6 días); los
+núcleos rápidos van a 3,2–3,5 GHz de 4,4. El perfil de energía es `balanced`. Eso resta del orden de un 20 %, no
+explica las horas.
+
+**Consecuencias, sin decidir.** (1) Con la configuración actual la etapa no tiene una duración predecible: depende
+de cuántos ajustes caigan en ese estado. (2) Los ajustes que caen en él siguen sumando árboles con una moda sin
+converger, así que el número de `GPBtree-FL` en esas celdas viene de un optimizador que falló; conviene decirlo si
+se reporta. (3) Cualquier remedio (otra variante de la verosimilitud, tope de iteraciones, no reestimar la
+varianza en cada ronda, límite de tiempo por ajuste) cambia la configuración del competidor y obligaría a repetir
+las 10 corridas ya hechas para que sean comparables: lo decide Tomás.
+
+### 2026-12-01 18:02 — caja negra de GPBoost con árboles detenida (decisión de Tomás)
+
+Se mataron `run_addon.sh blackbox` y sus procesos dentro de `teb-resto.scope`; el resto de la unidad sigue. En
+`results/logs/resto_resumen.txt` la etapa figura como `FALLO (rc=143)`: es la parada manual, no un error.
+
+- Quedan guardadas las 10 corridas terminadas de `results/blackbox_addon/` (Airbnb completo, 9, y AU imports
+  tau 0.5 asignación 0). Al relanzar `run_addon.sh blackbox` se saltan.
+- Se perdió lo que estaba a medias en AU imports (5 tareas, unas 15 horas cada una): el programa solo escribe al
+  terminar una tarea entera, no guarda ajustes sueltos ni la selección de hiperparámetros.
+- Sin correr: 8 tareas de AU imports y Rossmann, Vehicles y Wages completos (35 de 45).
+- El paso final (`merge tables export`) sigue en cola tras la simulación; `merge_addon.py` deja como estaban las
+  corridas sin complemento, así que `GPBtree-FL` y LQMM de la caja negra saldrán solo para esas 10.
+
+### 2026-12-01 18:25 — prueba de remedios para el atasco de GPBoost (un solo ajuste; nada cambiado en el código)
+
+Mismo ajuste que se atascaba (AU imports, tau 0.5, asignación 1, fold 3, repetición 1; 99.418 filas; 1.249 consultas),
+un hilo, con la máquina cargada. Pérdida = pinball tras restar el cuantil tau de los errores, como en `bb.tune`.
+
+| Variante | Rondas hechas | Tiempo | Rondas de más de 5 s | Pérdida |
+|---|---|---|---|---|
+| `asymmetric_laplace`, 300 rondas (configuración por defecto) | 300 | 1.029 s | 7 (de 35 a 227 s) | 0,43802 |
+| `asymmetric_laplace`, 1000 rondas, cortando al atascarse | 294 | 425 s | 1 | 0,43809 |
+| `asymmetric_laplace`, 1000 rondas (lo que corría) | — | unas 68 h estimadas | todas desde la 294 | sin medir |
+| `asymmetric_laplace_ssn_alm`, 1000 rondas | 1000 | 963 s | 0 | 0,44135 |
+| `asymmetric_laplace_admm_ssn_alm`, 1000 rondas | 1000 | 1.079 s | 0 | 0,44120 |
+
+- El sufijo `_ssn_alm` es la opción que la documentación de GPBoost 1.8.0 da para este fallo (la marca como
+  experimental): tras la búsqueda de la moda comprueba las condiciones de optimalidad exactas y, si no se cumplen,
+  la refina. Con él ninguna ronda pasó de 3,6 s.
+- "Cortando al atascarse" = detener el boosting cuando una ronda tarda más de 20 veces la mediana de las
+  anteriores (y más de 10 s).
+- La diferencia de pérdida (0,7 %) es de un solo ajuste y además compara 1000 rondas contra 300; no dice cuál
+  variante predice mejor.
+- Sin probar: otros datasets, tau 0.05 y 0.95, y la configuración con paso 0,05, que también se atascó.
+
+Script y salidas en la carpeta temporal de la sesión (`prueba_gpb.py`, `prueba_*.log`); no están en el repositorio.
+
+## 2026-12-01 19:00 — GPBoost con árboles: verosimilitud con `_ssn_alm` y seguro contra atascos (aprobado por Tomás)
+
+Cambia la configuración del competidor `GPBtree-FL`. El nombre en las tablas sigue igual.
+
+### Qué cambió
+
+- **`teb/blackbox.py`, clase `GPBoostTrees`.** Fallaba así: con `likelihood="asymmetric_laplace"` algunos ajustes
+  dejaban de converger y cada ronda pasaba de 0,5 s a minutos (diagnóstico de las 17:30, arriba). Cambios:
+  - argumento nuevo `refine="ssn_alm"`: la verosimilitud pasa a ser `asymmetric_laplace_ssn_alm`. Con
+    `refine=None` queda la de la primera corrida;
+  - argumento nuevo `stall_factor=20.0` y función nueva `stalled`: el boosting se detiene en la primera ronda que
+    tarde más de 20 veces la mediana de las anteriores y más de 10 s (nunca en las primeras 20). El modelo conserva
+    las rondas hechas, `self.stall` dice dónde paró y se imprime una línea con `stalled`. `stall_factor=None` lo
+    apaga. Depende del reloj: una corrida en la que se active no es exactamente repetible.
+- **`experiments/run_blackbox.py`.** El JSON de cada corrida tiene una clave nueva, `stalls`: lista de los ajustes
+  finales que el seguro detuvo (modelo, fold, repetición, ronda, segundos). Los de la selección de hiperparámetros
+  solo quedan en el log.
+- **`tests/test_addon.py`.** Test nuevo de la regla `stalled`. `pytest tests`: 47 de 47 pasan.
+
+La rejilla de hiperparámetros, los episodios, las repeticiones y todo lo demás quedan como estaban.
+
+### Validación (el ajuste de AU imports que se atascaba, ahora con la clase)
+
+- Configuración nueva, 1000 rondas: 830 s, sin atasco, pérdida 0,441352 (idéntica a la de la prueba suelta).
+- `refine=None`, 1000 rondas: el seguro paró en la ronda 294 (153 s contra 0,27 s de mediana), 324 s en total,
+  pérdida 0,438094 (idéntica a la de la prueba suelta).
+- Corrida de humo de punta a punta (`run_addon.py blackbox --smoke`, Wages): 114 s, `stalls` vacío.
+
+### Resultados anteriores
+
+Para que las 45 corridas tengan la misma configuración, las 10 hechas con la verosimilitud anterior se apartaron,
+sin borrarlas: `results/blackbox_addon_original/` (20 archivos) y `results/logs/resto_blackbox_original.log`.
+`results/blackbox_addon/` quedó vacía y se rehace entera.
+
+### Cómo relanzar (lo hace Tomás)
+
+```
+systemctl --user stop teb-resto.scope; systemctl --user reset-failed teb-resto.scope 2>/dev/null
+WORKERS=5 nohup systemd-run --user --scope --unit=teb-resto bash correr_resto.sh >> results/logs/resto_lanzamiento.log 2>&1 &
+```
+
+La unidad `teb-resto` que había solo esperaba a la simulación para correr el paso final; la nueva hace lo mismo
+después de la caja negra.
+
+### Pendiente de decir en el paper
+
+GPBoost con árboles se corrió con el refinamiento `_ssn_alm` (que la librería marca como experimental) porque sin
+él no terminaba; y cuántos ajustes detuvo el seguro, si alguno (`grep -c "stalled, boosting" results/logs/resto_blackbox.log`
+y la clave `stalls`).
+
+### 2026-12-02 — corrección: comparaciones de la caja negra dadas en el chat el 1 y 2 de diciembre
+
+Las tablas de "% frente a pooled" que se le dieron a Tomás en el chat promediaban `ADJ_SIZE` (residuos ajustados), no
+su pérdida pinball. Recalculadas con `check_loss(ADJ_SIZE, tau)` (coinciden con `by_m.loss_size` de los JSON). Con la
+pérdida correcta, sobre Airbnb, AU imports y Rossmann completos: HSS (`FAM1_BB`) mejor que `GPBtree-FL` en 13 de 27
+corridas; `GPBtree-FL` es el mejor en las tres celdas de Rossmann y en los extremos de Airbnb; FAMK, en AU imports y en
+la mediana de Airbnb. GPBoost con `_ssn_alm` frente a la configuración anterior (10 corridas): casi igual en tau 0.05 y
+0.5 (±1 punto), mejor en tau 0.95 de Airbnb (unos 3 puntos). No afecta a ningún archivo de resultados.
+
+## 2026-12-02 16:00 — por qué GPBoost con árboles iguala o supera a HSS (análisis; nada cambiado en el código)
+
+Sobre las 27 corridas completas (Airbnb, AU imports, Rossmann), pérdida pinball de `ADJ_SIZE`.
+
+**1. Dónde gana de verdad.** Diferencia HSS − GPBtree-FL en % de la pérdida de `pooled`, error estándar por grupo:
+
+| | tau 0.05 | tau 0.5 | tau 0.95 |
+|---|---|---|---|
+| Airbnb | +0,67 ± 0,82 | −2,21 ± 0,44 | +0,16 ± 0,74 |
+| AU imports | +0,11 ± 0,08 | −1,31 ± 0,09 | −4,94 ± 0,33 |
+| Rossmann | +2,73 ± 0,85 | +5,19 ± 0,35 | +0,53 ± 0,78 |
+
+Positivo = gana GPBoost. En los extremos solo es significativo Rossmann 0.05; lo demás es empate o gana HSS.
+
+**2. En Rossmann depende de m.** tau 0.95, % frente a `pooled`: m = 1: HSS −33,2, GPBtree −22,8; m = 2: −39,2 y
+−34,8; m = 3: −41,0 y −44,0; m = 5: −46,8 y −52,3; m = 10: −47,9 y −57,0. Con tau 0.05 GPBoost gana en m = 2, 3, 5.
+
+**3. La cabeza de GPBoost no está calibrada.** Cobertura cruda de GPBtree-FL en Rossmann, tau 0.95: 0,498 (m = 1),
+0,667, 0,754, 0,820, 0,900 (m = 10); la de HSS está entre 0,946 y 0,958. Con tau 0.05: 0,418 con m = 1. Compite
+solo después del ajuste por tamaño del protocolo.
+
+**4. La ventaja de GPBoost en Rossmann está en la parte fija.** Experimento (asignación 0, fold 1; se entrena con
+las filas de ajuste y se mide en las 120 filas de las 279 tiendas de prueba): pérdida pinball tras restar a cada
+tienda su propio cuantil tau del residuo (lo que dejaría una cabeza de localización perfecta), en % frente a no
+tener parte fija:
+
+| Parte fija | tau 0.05 | tau 0.5 | tau 0.95 |
+|---|---|---|---|
+| Lineal agrupada | −23,1 | −32,8 | −28,5 |
+| Árboles sin grupo, media (backbone T de HSS) | −30,1 | −37,7 | −32,8 |
+| Árboles sin grupo, nivel tau (backbone TQ) | −30,7 | −38,5 | −28,3 |
+| Árboles sobre la respuesta centrada por tienda | −38,3 | −46,8 | −44,4 |
+| GPBoost con árboles (solo su parte fija) | −38,1 | −46,8 | −45,7 |
+
+Los árboles sin grupo paran a las 70 rondas (parada temprana sobre tiendas apartadas, donde domina la diferencia
+entre tiendas: sd entre tiendas 0,321, dentro 0,277); centrados por tienda llegan a 327. Es decir, el backbone sin
+grupo de HSS deja sin explicar variación dentro de la tienda que GPBoost sí aprende, porque ajusta los árboles
+junto con el efecto de tienda.
+
+**5. Selección de backbone.** Los criterios de entrenamiento quedan casi empatados y en los extremos HSS elige
+casi siempre un backbone lineal (Airbnb 0.05: A en 12 de 12 folds, aunque `FAM1_TQ` da −15,3 frente a −14,3).
+
+Límites: el punto 4 es un fold de un dataset, y el suelo usa las 120 filas de cada tienda. Faltan Vehicles y Wages.
+Sin probar: HSS con un backbone de árboles entrenado sobre la respuesta centrada por grupo (sería un cambio del
+método; lo decide Tomás).

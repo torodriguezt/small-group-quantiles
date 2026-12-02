@@ -20,8 +20,8 @@ Método de referencia: `FAMK`. Columnas: `table`, `dataset`, `design`, `tau`, `m
 | `sim_coverage` | Simulation: coverage by group size (mean over replicates) | 1848 |
 | `interval_coverage` | Band between the calibrated quantiles 0.05 and 0.95 on the episodes of the black-box table: share of the queries inside (nominal 0.90) with size offsets (inside_band_size, 95% bootstrap interval over groups), one global offset (inside_band_global) and no offset (inside_band_raw), and reduction of its mean width over the pooled predictor (%) | 2852 |
 | `ablation_mode_mean` | RQ4. Posterior mode against posterior mean, paired by group: MODE - TEB (tuned shrinkage and offset against tuned temperature and offset), MODE_EB - EB (empirical Bayes scales), EB - TEB and MODE_EB - MODE (what the temperature adds); points of relative loss, positive = the second is better | 324 |
-| `ablation_ppq` | RQ4. Posterior predictive quantile (PPQ_EB at the empirical Bayes scales, PPQ with a tuned temperature) against the posterior mean and mode on the episodes of the main run: relative loss (%), coverage, raw coverage, paired differences and chosen temperatures | 0 |
-| `ablation_folds` | RQ4. Number of folds V (column design): relative loss (%) and coverage of the closed-form methods with V = 2 and V = 8 against the main run (V = 4), and differences paired by group | 0 |
+| `ablation_ppq` | RQ4. Posterior predictive quantile (PPQ_EB at the empirical Bayes scales, PPQ with a tuned temperature) against the posterior mean and mode on the episodes of the main run: relative loss (%), coverage, raw coverage, paired differences and chosen temperatures | 2307 |
+| `ablation_folds` | RQ4. Number of folds V (column design): relative loss (%) and coverage of the closed-form methods with V = 2 and V = 8 against the main run (V = 4), and differences paired by group | 6300 |
 | `timing` | Computing times: mean seconds per run (dataset, level, seed) and per model fit | 40 |
 | `checkpoint` | Checkpoint of 20 December: the criteria and the verdict | 9 |
 
