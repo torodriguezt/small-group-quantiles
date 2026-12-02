@@ -573,7 +573,7 @@ corridas; `GPBtree-FL` es el mejor en las tres celdas de Rossmann y en los extre
 la mediana de Airbnb. GPBoost con `_ssn_alm` frente a la configuración anterior (10 corridas): casi igual en tau 0.05 y
 0.5 (±1 punto), mejor en tau 0.95 de Airbnb (unos 3 puntos). No afecta a ningún archivo de resultados.
 
-## 2026-12-02 16:00 — por qué GPBoost con árboles iguala o supera a HSS (análisis; nada cambiado en el código)
+## 2026-12-02 15:35 — por qué GPBoost con árboles iguala o supera a HSS (análisis; nada cambiado en el código)
 
 Sobre las 27 corridas completas (Airbnb, AU imports, Rossmann), pérdida pinball de `ADJ_SIZE`.
 
