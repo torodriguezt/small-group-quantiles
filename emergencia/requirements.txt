@@ -1,0 +1,8 @@
+# Las mismas versiones que la imagen teb-cpu:1 de wegener (cluster/Dockerfile.cpu, Python 3.12).
+# torch va aparte en instalar.sh (rueda solo CPU).
+numpy
+scipy
+pandas
+scikit-learn
+lightgbm==4.7.0
+gpboost==1.8.0
